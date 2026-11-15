@@ -28,9 +28,22 @@
     <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end"><div class="min-w-0 pl-1"><label for="periodDate" class="mb-1 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300"><i class="fa-regular fa-calendar-days"></i>Tanggal Periode</label><div class="flex items-center gap-2"><input id="periodDate" type="date" title="Pilih tanggal periode pembagian" class="period-date-input rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none" /><button id="btnOpenPeriodPicker" type="button" class="period-date-picker-button" title="Buka kalender tanggal periode" aria-label="Buka kalender tanggal periode"><i class="fa-solid fa-calendar-days"></i></button></div><button id="btnLoadFinancialSummary" type="button" class="mt-2 rounded-lg border border-cyan-500/40 bg-cyan-950/30 px-3 py-2 text-[11px] font-bold text-cyan-200 transition hover:bg-cyan-900/50 disabled:cursor-wait disabled:opacity-60"><i class="fa-solid fa-download mr-1"></i>Ambil Operasional + Kerjasama</button><span id="financialImportStatus" class="mt-1 block max-w-56 text-[10px] text-slate-400" role="status" aria-live="polite"></span></div><a href="index.html" class="px-4 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-amber-500/30 text-xs font-semibold text-amber-200 transition flex items-center justify-center gap-2"><i class="fa-solid fa-arrow-left"></i> Kembali ke Dashboard</a><a href="../index.html" class="px-4 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200 transition flex items-center justify-center gap-2"><i class="fa-solid fa-house"></i> Dashboard Utama</a></div>
   </header>
   <main class="max-w-7xl mx-auto space-y-6 py-6">
+    
+    <section class="portal-card rounded-2xl p-4 sm:p-5">
+      <form id="salarySearchForm" class="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <label for="salaryNameSearch" class="min-w-0 flex-1 text-xs font-semibold text-cyan-200">Cari nama staff
+          <input id="salaryNameSearch" type="search" autocomplete="off" placeholder="Ketik nama staff..." class="input-dark mt-2 w-full rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none" />
+        </label>
+        <div class="flex gap-2">
+          <button type="submit" class="rounded-xl border border-cyan-500/40 bg-cyan-950/30 px-4 py-2.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-900/50"><i class="fa-solid fa-magnifying-glass mr-1"></i>Cari Nama</button>
+          <button id="btnClearSalarySearch" type="button" class="rounded-xl border border-slate-600 px-4 py-2.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10">Reset</button>
+        </div>
+      </form>
+      <p id="salarySearchStatus" class="mt-2 text-[11px] text-slate-400" role="status" aria-live="polite">Tampilkan semua staff.</p>
+    </section>
     <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-3"><div><p class="text-[10px] font-bold tracking-[0.2em] text-cyan-300 uppercase">Kalkulator Internal</p><h2 class="mt-1 text-2xl sm:text-3xl font-bold font-luxury text-slate-100">Pembagian Gaji</h2><p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">Gaji dasar dibagi proporsional sesuai bobot jabatan. Staff kurang dari 15 Jam tidak menerima gaji. Bonus dibagi rata kepada staff 20 Jam.</p></div><div class="flex flex-wrap gap-2"><button id="btnNewAllocation" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-900/50 transition"><i class="fa-solid fa-rotate mr-1"></i> Pembagian Baru</button><button id="btnResetHours" type="button" class="rounded-xl border border-rose-500/40 bg-rose-950/30 px-4 py-2.5 text-xs font-bold text-rose-200 hover:bg-rose-900/50 transition"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Reset Jam Kerja</button><button id="btnResetPaid" type="button" class="rounded-xl border border-orange-500/40 bg-orange-950/30 px-4 py-2.5 text-xs font-bold text-orange-200 hover:bg-orange-900/50 transition"><i class="fa-solid fa-money-check-dollar mr-1"></i> Reset Gaji Diberikan</button><button id="btnExport" type="button" class="rounded-xl border border-cyan-500/40 bg-cyan-950/30 px-4 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-900/50 transition"><i class="fa-solid fa-file-export mr-1"></i> Export CSV</button></div></section>
     <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-      <label class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-violet-300">Saldo Acuan ($) — Manual atau Impor</span><input id="saldoPool" inputmode="numeric" value="0" class="input-dark mt-2 w-full rounded-xl px-3 py-3 text-lg font-bold text-white" /><span class="mt-2 block text-[11px] text-slate-500">Bisa diisi manual kapan saja, atau ambil Operasional + Kerjasama dari Data Keuangan. Dibagi sesuai persentase.</span></label>
+      <label class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-violet-300">Saldo Acuan ($) â€” Manual atau Impor</span><input id="saldoPool" inputmode="numeric" value="0" class="input-dark mt-2 w-full rounded-xl px-3 py-3 text-lg font-bold text-white" /><span class="mt-2 block text-[11px] text-slate-500">Bisa diisi manual kapan saja, atau ambil Operasional + Kerjasama dari Data Keuangan. Dibagi sesuai persentase.</span></label>
       <div class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-fuchsia-300">Persentase Pembagian</span><div class="mt-2 grid grid-cols-2 gap-2"><label class="text-[10px] text-cyan-300">Gaji Dasar (%)<input id="salaryPercent" type="number" min="0" max="100" step="1" value="80" class="input-dark mt-1 w-full rounded-lg px-2 py-2 text-sm font-bold text-cyan-200" /></label><label class="text-[10px] text-amber-300">Bonus (%)<input id="bonusPercent" type="number" min="0" max="100" step="1" value="20" class="input-dark mt-1 w-full rounded-lg px-2 py-2 text-sm font-bold text-amber-200" /></label></div><span class="mt-2 block text-[11px] text-slate-500">Total selalu 100%.</span></div>
       <label class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Total Gaji Dasar (<span id="salaryPercentLabel">80</span>%)</span><input id="salaryPool" readonly value="15,157,920" class="input-dark mt-2 w-full rounded-xl px-3 py-3 text-lg font-bold text-cyan-200 opacity-90" /><span class="mt-2 block text-[11px] text-slate-500">Otomatis dari saldo acuan.</span></label>
       <label class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Total Bonus (<span id="bonusPercentLabel">20</span>%)</span><input id="bonusPool" readonly value="3,789,480" class="input-dark mt-2 w-full rounded-xl px-3 py-3 text-lg font-bold text-amber-200 opacity-90" /><span class="mt-2 block text-[11px] text-slate-500">Otomatis dari saldo acuan.</span></label>
@@ -73,6 +86,7 @@
     const periodDateStorageKey = '969-resto-salary-period-date';
     const settingsTable = 'salary_allocation_settings';
     const historyTable = 'salary_allocation_history';
+    let salaryNameSearch = '';
     let staffData = [];
     let latestStaffData = [];
     let hoursData = JSON.parse(localStorage.getItem(storageKey) || '{}');
@@ -178,7 +192,7 @@
         year: 'numeric'
       }).format(new Date(`${periodDate}T12:00:00`));
       const content = [
-        '# 📢 PENGUMUMAN PEMBAGIAN GAJI',
+        '# ðŸ“¢ PENGUMUMAN PEMBAGIAN GAJI',
         `**Periode:** ${formattedDate}`,
         '> Kepada seluruh staf yang tertera di bawah ini, silakan temui salah satu petinggi atas nama:',
         `> **${sultanName}**`,
@@ -186,7 +200,7 @@
         ...recipients.map(staff => `- ${staff.name}`),
         '',
         '---',
-        '> 💡 *Bagi rekan-rekan yang namanya belum tercantum, tetap semangat! Tingkatkan terus jam operasional dan kontribusi duty kalian di periode berikutnya.*',
+        '> ðŸ’¡ *Bagi rekan-rekan yang namanya belum tercantum, tetap semangat! Tingkatkan terus jam operasional dan kontribusi duty kalian di periode berikutnya.*',
         '',
         `||<@&${SALARY_ANNOUNCEMENT_ROLE_IDS[0]}>|| ||<@&${SALARY_ANNOUNCEMENT_ROLE_IDS[1]}>||`
       ].join('\n');
@@ -242,11 +256,32 @@
       }
     }
     function calculate() {
-      const rows = currentRows(); const eligibleRows = rows.filter(staff => staff.hours !== '< 15 Jam'); const totalWeight = eligibleRows.reduce((sum, staff) => sum + staff.weight, 0); const bonusRows = eligibleRows.filter(staff => staff.hours === '20 Jam'); const bonusEach = bonusRows.length ? amount('bonusPool') / bonusRows.length : 0; const salaryPool = amount('salaryPool');
-      rows.forEach(staff => { const eligible = staff.hours !== '< 15 Jam'; staff.baseSalary = eligible && totalWeight ? salaryPool * staff.weight / totalWeight : 0; staff.bonus = staff.hours === '20 Jam' ? bonusEach : 0; staff.total = staff.baseSalary + staff.bonus; });
-      const allocatedSalary = rows.reduce((sum, staff) => sum + staff.baseSalary, 0); const allocatedBonus = rows.reduce((sum, staff) => sum + staff.bonus, 0); const paidCount = rows.filter(staff => staff.paid).length;
-      document.getElementById('bonusEach').textContent = money(bonusEach); document.getElementById('activeCount').textContent = rows.length; document.getElementById('salaryRecipientCount').textContent = eligibleRows.length; document.getElementById('weightTotal').textContent = totalWeight.toLocaleString('id-ID', { maximumFractionDigits: 1 }); document.getElementById('bonusCount').textContent = bonusRows.length; document.getElementById('salaryTotal').textContent = money(allocatedSalary); document.getElementById('grandTotal').textContent = money(allocatedSalary + allocatedBonus); document.getElementById('tableNote').textContent = `${eligibleRows.length} dari ${rows.length} staff menerima gaji | ${bonusRows.length} penerima bonus | ${paidCount} sudah dibayar`;
-      document.getElementById('salaryBody').innerHTML = rows.length ? rows.map((staff, index) => `<tr class="${staff.hours === '< 15 Jam' ? 'opacity-60' : ''}"><td class="px-4 py-3 text-slate-500">${index + 1}</td><td class="px-4 py-3 font-semibold text-white">${escapeHtml(staff.name)}</td><td class="px-4 py-3 text-cyan-200">${escapeHtml(staff.role)}</td><td class="px-4 py-3 text-center"><select data-staff-id="${escapeHtml(staff.id)}" class="weight-select rounded-lg border border-cyan-500/30 bg-slate-950 px-2 py-1.5 text-xs font-bold text-cyan-200" title="Ubah bobot">${weightOptions(staff)}</select></td><td class="px-4 py-3"><select data-staff-id="${escapeHtml(staff.id)}" class="hours-select rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200"><option ${staff.hours === '< 15 Jam' ? 'selected' : ''}>&lt; 15 Jam</option><option ${staff.hours === '15 Jam' ? 'selected' : ''}>15 Jam</option><option ${staff.hours === '20 Jam' ? 'selected' : ''}>20 Jam</option></select></td><td class="px-4 py-3 text-right text-blue-300">${money(staff.baseSalary)}</td><td class="px-4 py-3 text-right text-amber-300">${money(staff.bonus)}</td><td class="px-4 py-3 text-right font-bold text-emerald-300">${money(staff.total)}</td><td class="px-4 py-3 text-center"><select data-staff-id="${escapeHtml(staff.id)}" class="paid-select rounded-lg border ${staff.paid ? 'border-emerald-500/50 text-emerald-300' : 'border-slate-700 text-slate-400'} bg-slate-950 px-2 py-1.5 text-xs"><option value="false" ${!staff.paid ? 'selected' : ''}>Belum</option><option value="true" ${staff.paid ? 'selected' : ''}>Sudah</option></select></td></tr>`).join('') : '<tr><td colspan="9" class="px-4 py-12 text-center text-rose-300">Data staff aktif tidak ditemukan.</td></tr>';
+      const rows = currentRows();
+      const visibleRows = rows.map((staff, index) => ({ staff, index })).filter(({ staff }) => !salaryNameSearch || String(staff.name || '').toLocaleLowerCase('id-ID').includes(salaryNameSearch));
+      const eligibleRows = rows.filter(staff => staff.hours !== '< 15 Jam');
+      const totalWeight = eligibleRows.reduce((sum, staff) => sum + staff.weight, 0);
+      const bonusRows = eligibleRows.filter(staff => staff.hours === '20 Jam');
+      const bonusEach = bonusRows.length ? amount('bonusPool') / bonusRows.length : 0;
+      const salaryPool = amount('salaryPool');
+      rows.forEach(staff => {
+        const eligible = staff.hours !== '< 15 Jam';
+        staff.baseSalary = eligible && totalWeight ? salaryPool * staff.weight / totalWeight : 0;
+        staff.bonus = staff.hours === '20 Jam' ? bonusEach : 0;
+        staff.total = staff.baseSalary + staff.bonus;
+      });
+      const allocatedSalary = rows.reduce((sum, staff) => sum + staff.baseSalary, 0);
+      const allocatedBonus = rows.reduce((sum, staff) => sum + staff.bonus, 0);
+      const paidCount = rows.filter(staff => staff.paid).length;
+      document.getElementById('bonusEach').textContent = money(bonusEach);
+      document.getElementById('activeCount').textContent = rows.length;
+      document.getElementById('salaryRecipientCount').textContent = eligibleRows.length;
+      document.getElementById('weightTotal').textContent = totalWeight.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+      document.getElementById('bonusCount').textContent = bonusRows.length;
+      document.getElementById('salaryTotal').textContent = money(allocatedSalary);
+      document.getElementById('grandTotal').textContent = money(allocatedSalary + allocatedBonus);
+      document.getElementById('tableNote').textContent = `${eligibleRows.length} dari ${rows.length} staff menerima gaji | ${bonusRows.length} penerima bonus | ${paidCount} sudah dibayar`;
+      document.getElementById('salarySearchStatus').textContent = salaryNameSearch ? `${visibleRows.length} dari ${rows.length} staff cocok dengan pencarian.` : `${rows.length} staff ditampilkan.`;
+      document.getElementById('salaryBody').innerHTML = visibleRows.length ? visibleRows.map(({ staff, index }) => `<tr class="${staff.hours === '< 15 Jam' ? 'opacity-60' : ''}"><td class="px-4 py-3 text-slate-500">${index + 1}</td><td class="px-4 py-3 font-semibold text-white">${escapeHtml(staff.name)}</td><td class="px-4 py-3 text-cyan-200">${escapeHtml(staff.role)}</td><td class="px-4 py-3 text-center"><select data-staff-id="${escapeHtml(staff.id)}" class="weight-select rounded-lg border border-cyan-500/30 bg-slate-950 px-2 py-1.5 text-xs font-bold text-cyan-200" title="Ubah bobot">${weightOptions(staff)}</select></td><td class="px-4 py-3"><select data-staff-id="${escapeHtml(staff.id)}" class="hours-select rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200"><option ${staff.hours === '< 15 Jam' ? 'selected' : ''}>&lt; 15 Jam</option><option ${staff.hours === '15 Jam' ? 'selected' : ''}>15 Jam</option><option ${staff.hours === '20 Jam' ? 'selected' : ''}>20 Jam</option></select></td><td class="px-4 py-3 text-right text-blue-300">${money(staff.baseSalary)}</td><td class="px-4 py-3 text-right text-amber-300">${money(staff.bonus)}</td><td class="px-4 py-3 text-right font-bold text-emerald-300">${money(staff.total)}</td><td class="px-4 py-3 text-center"><select data-staff-id="${escapeHtml(staff.id)}" class="paid-select rounded-lg border ${staff.paid ? 'border-emerald-500/50 text-emerald-300' : 'border-slate-700 text-slate-400'} bg-slate-950 px-2 py-1.5 text-xs"><option value="false" ${!staff.paid ? 'selected' : ''}>Belum</option><option value="true" ${staff.paid ? 'selected' : ''}>Sudah</option></select></td></tr>`).join('') : `<tr><td colspan="9" class="px-4 py-12 text-center text-rose-300">${rows.length ? 'Nama staff tidak ditemukan.' : 'Data staff aktif tidak ditemukan.'}</td></tr>`;
       document.getElementById('salaryFoot').innerHTML = rows.length ? `<tr class="bg-slate-950/70 font-bold"><td colspan="5" class="px-4 py-4 text-right text-amber-200">TOTAL</td><td class="px-4 py-4 text-right text-blue-300">${money(allocatedSalary)}</td><td class="px-4 py-4 text-right text-amber-300">${money(allocatedBonus)}</td><td class="px-4 py-4 text-right text-emerald-300">${money(allocatedSalary + allocatedBonus)}</td><td class="px-4 py-4 text-center text-slate-400">${paidCount}/${rows.length}</td></tr>` : '';
       document.querySelectorAll('.hours-select').forEach(select => select.addEventListener('change', event => { hoursData[event.target.dataset.staffId] = event.target.value; localStorage.setItem(storageKey, JSON.stringify(hoursData)); calculate(); scheduleOnlineSave(); }));
       document.querySelectorAll('.paid-select').forEach(select => select.addEventListener('change', event => { paidData[event.target.dataset.staffId] = event.target.value === 'true'; localStorage.setItem(paidStorageKey, JSON.stringify(paidData)); calculate(); scheduleOnlineSave(); }));
@@ -303,6 +338,9 @@
     document.getElementById('saldoPool').addEventListener('input', formatSaldoInput);
     document.getElementById('btnLoadFinancialSummary').addEventListener('click', importFinancialSummary);
     document.querySelectorAll('#salaryPercent, #bonusPercent').forEach(input => input.addEventListener('input', formatPercentageInput));
+    document.getElementById('salarySearchForm').addEventListener('submit', event => { event.preventDefault(); salaryNameSearch = document.getElementById('salaryNameSearch').value.trim().toLocaleLowerCase('id-ID'); calculate(); });
+    document.getElementById('btnClearSalarySearch').addEventListener('click', () => { document.getElementById('salaryNameSearch').value = ''; salaryNameSearch = ''; calculate(); document.getElementById('salaryNameSearch').focus(); });
+    document.getElementById('salaryNameSearch').addEventListener('input', event => { if (!event.target.value.trim() && salaryNameSearch) { salaryNameSearch = ''; calculate(); } });
     document.getElementById('btnResetHours').addEventListener('click', resetHours);
     document.getElementById('btnResetPaid').addEventListener('click', resetPaidStatus);
     document.getElementById('btnCopySalaryRecipients').addEventListener('click', copySalaryRecipientNames);
