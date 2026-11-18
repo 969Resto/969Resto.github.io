@@ -1,3 +1,13 @@
+body {
+  background-color: #100c0a;
+  background-image:
+    radial-gradient(ellipse at 10% 4%, rgba(150, 48, 25, 0.3) 0%, transparent 36%),
+    radial-gradient(ellipse at 92% 14%, rgba(198, 137, 42, 0.16) 0%, transparent 32%),
+    radial-gradient(ellipse at 52% 100%, rgba(112, 39, 27, 0.2) 0%, transparent 44%),
+    linear-gradient(135deg, #191310 0%, #100c0a 48%, #18110c 100%);
+  background-attachment: fixed;
+}
+
 .field-dark {
   border: 1px solid rgba(212, 175, 55, 0.28);
   background: rgba(2, 6, 23, 0.8);

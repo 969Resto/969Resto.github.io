@@ -131,17 +131,8 @@
           <input id="filterDate" type="month" class="field-dark mt-1 rounded-lg px-3 py-2 text-sm [color-scheme:dark]">
         </label>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[1250px] border-collapse text-left text-xs text-slate-300">
-          <thead class="bg-amber-950/30 text-[10px] uppercase tracking-wider text-amber-300">
-            <tr class="border-b border-amber-900/40">
-              <th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Total Saldo</th><th class="px-4 py-3">Pembagian Gaji &amp; NSN</th><th class="px-4 py-3">Modal</th><th class="px-4 py-3">Income Ditarik</th><th class="px-4 py-3">Reimbursement</th><th class="px-4 py-3">Income Bersih</th><th class="px-4 py-3">Operasional 60%</th><th class="px-4 py-3">Owner 40%</th><th class="px-4 py-3">Kerjasama &amp; Pesanan</th><th class="px-4 py-3">Operasional + Kerjasama</th><th class="px-4 py-3">Catatan</th><th class="px-4 py-3">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody" class="divide-y divide-amber-900/20">
-            <tr><td colspan="13" class="px-4 py-10 text-center text-slate-400">Memuat data Supabase...</td></tr>
-          </tbody>
-        </table>
+      <div id="historyBody" class="space-y-3 p-3 sm:p-5" aria-live="polite">
+        <p class="py-8 text-center text-sm text-slate-400">Memuat data Supabase...</p>
       </div>
     </section>
   </main>
@@ -252,25 +243,29 @@
       document.getElementById('totalOperations').textContent = formatMoney(sum('operasional_60'));
       document.getElementById('totalOwner').textContent = formatMoney(sum('owner_40'));
       document.getElementById('historyBody').innerHTML = rows.length ? rows.map(item => `
-        <tr class="hover:bg-amber-950/20">
-          <td class="whitespace-nowrap px-4 py-3 font-semibold text-white">${escapeHtml(formatDate(item.report_date))}</td>
-          <td class="whitespace-nowrap px-4 py-3">${formatMoney(item.total_saldo)}</td>
-          <td class="whitespace-nowrap px-4 py-3">${formatMoney(item.pembagian_gaji_nsn)}</td>
-          <td class="whitespace-nowrap px-4 py-3">${formatMoney(item.modal)}</td>
-          <td class="whitespace-nowrap px-4 py-3 text-amber-200">${formatMoney(item.income_ditarik)}</td>
-          <td class="whitespace-nowrap px-4 py-3">${formatMoney(item.reimburse)}</td>
-          <td class="whitespace-nowrap px-4 py-3 font-semibold text-emerald-300">${formatMoney(item.income_bersih)}</td>
-          <td class="whitespace-nowrap px-4 py-3 text-sky-300">${formatMoney(item.operasional_60)}</td>
-          <td class="whitespace-nowrap px-4 py-3 text-amber-300">${formatMoney(item.owner_40)}</td>
-          <td class="whitespace-nowrap px-4 py-3">${formatMoney(item.kerjasama_pesanan)}</td>
-          <td class="whitespace-nowrap px-4 py-3 text-emerald-200">${formatMoney(item.operasional_plus_kerjasama)}</td>
-          <td class="max-w-48 px-4 py-3">${escapeHtml(item.notes || '-')}</td>
-          <td class="whitespace-nowrap px-4 py-3">
-            <button type="button" data-edit-id="${escapeHtml(item.id)}" class="mr-2 text-sky-300 hover:text-sky-200" aria-label="Edit rangkuman ${escapeHtml(item.report_date)}"><i class="fa-solid fa-pen"></i></button>
-            <button type="button" data-delete-id="${escapeHtml(item.id)}" class="text-rose-300 hover:text-rose-200" aria-label="Hapus rangkuman ${escapeHtml(item.report_date)}"><i class="fa-solid fa-trash-can"></i></button>
-          </td>
-        </tr>
-      `).join('') : '<tr><td colspan="13" class="px-4 py-10 text-center text-slate-400">Belum ada rangkuman untuk periode ini.</td></tr>';
+        <article class="rounded-xl border border-amber-900/30 bg-slate-950/50 p-4 transition hover:border-amber-700/50 sm:p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-amber-900/20 pb-3">
+            <h4 class="font-semibold text-white">${escapeHtml(formatDate(item.report_date))}</h4>
+            <div class="flex items-center gap-2">
+              <button type="button" data-edit-id="${escapeHtml(item.id)}" class="rounded-lg border border-sky-500/30 px-3 py-2 text-sky-300 transition hover:bg-sky-950/50" aria-label="Edit rangkuman ${escapeHtml(item.report_date)}"><i class="fa-solid fa-pen mr-1"></i><span class="text-xs">Edit</span></button>
+              <button type="button" data-delete-id="${escapeHtml(item.id)}" class="rounded-lg border border-rose-500/30 px-3 py-2 text-rose-300 transition hover:bg-rose-950/50" aria-label="Hapus rangkuman ${escapeHtml(item.report_date)}"><i class="fa-solid fa-trash-can mr-1"></i><span class="text-xs">Hapus</span></button>
+            </div>
+          </div>
+          <dl class="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-4">
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Total Saldo</dt><dd class="mt-1 break-all font-medium text-slate-200">${formatMoney(item.total_saldo)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Pembagian Gaji &amp; NSN</dt><dd class="mt-1 break-all font-medium text-slate-200">${formatMoney(item.pembagian_gaji_nsn)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Modal</dt><dd class="mt-1 break-all font-medium text-slate-200">${formatMoney(item.modal)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Income Ditarik</dt><dd class="mt-1 break-all font-medium text-amber-200">${formatMoney(item.income_ditarik)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Reimbursement</dt><dd class="mt-1 break-all font-medium text-slate-200">${formatMoney(item.reimburse)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Income Bersih</dt><dd class="mt-1 break-all font-semibold text-emerald-300">${formatMoney(item.income_bersih)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Operasional 60%</dt><dd class="mt-1 break-all font-medium text-sky-300">${formatMoney(item.operasional_60)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Owner 40%</dt><dd class="mt-1 break-all font-medium text-amber-300">${formatMoney(item.owner_40)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Kerjasama &amp; Pesanan</dt><dd class="mt-1 break-all font-medium text-slate-200">${formatMoney(item.kerjasama_pesanan)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Operasional + Kerjasama</dt><dd class="mt-1 break-all font-medium text-emerald-200">${formatMoney(item.operasional_plus_kerjasama)}</dd></div>
+            <div class="col-span-2 min-w-0 rounded-lg bg-white/[0.03] p-3 sm:col-span-3 lg:col-span-4"><dt class="text-slate-400">Catatan</dt><dd class="mt-1 whitespace-pre-wrap break-words text-slate-200">${escapeHtml(item.notes || '-')}</dd></div>
+          </dl>
+        </article>
+      `).join('') : '<p class="py-8 text-center text-sm text-slate-400">Belum ada rangkuman untuk periode ini.</p>';
     }
 
     function escapeHtml(value) {

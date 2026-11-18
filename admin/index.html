@@ -285,6 +285,15 @@
   <script>
     const nhostModulePromise = import('../nhost/client.js');
     const allowedAdminPages = new Set(['absensi.html', 'absensi-history.html', 'logduty.html', 'logduty-history.html', 'keuangan.html', 'rangkuman-keuangan.html', 'pembagian-gaji.html', 'staff.html', 'kerjasama.html']);
+    const oauthCallbackError = new URLSearchParams(window.location.search).get('error_description')
+      || new URLSearchParams(window.location.search).get('error');
+
+    if (window.location.protocol === 'file:') {
+      document.getElementById('sessionChecking').classList.add('hidden');
+      document.getElementById('adminLoginForm').classList.remove('hidden');
+      document.getElementById('authStatus').textContent = 'Website dibuka langsung lewat file://. Jalankan melalui server lokal seperti http://localhost:5500 agar login dapat berfungsi.';
+      document.getElementById('btnDiscordLogin').disabled = true;
+    }
 
     function showAdminLoginError(message) {
       const errorElement = document.getElementById('adminLoginError');
@@ -333,6 +342,7 @@
     }
 
     (async () => {
+      if (window.location.protocol === 'file:') return;
       try {
         const { restoreAttendanceAdmin, getAttendanceSession } = await nhostModulePromise;
         if (await restoreAttendanceAdmin()) {
@@ -347,7 +357,15 @@
           : '';
         showAdminLogin(message);
       } catch (error) {
-        showAdminLogin(error.message || 'Sesi admin gagal diperiksa. Silakan coba lagi.');
+        showAdminLogin(
+          oauthCallbackError
+            || ((window.location.protocol === 'http:' || window.location.protocol === 'https:')
+              && window.location.hostname !== '969resto.my.id'
+              ? 'Login Discord gagal saat redirect. Izinkan URL asal lokal seperti http://localhost:5500/admin/ pada pengaturan redirect Nhost, lalu coba kembali.'
+              : '')
+            || error.message
+            || 'Sesi admin gagal diperiksa. Silakan coba lagi.'
+        );
       }
     })();
   </script>
