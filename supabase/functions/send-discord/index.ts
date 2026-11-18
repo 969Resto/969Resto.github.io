@@ -453,6 +453,57 @@ serve(async (request) => {
       return jsonResponse({ data: records }, 200, origin);
     }
 
+    if (input && typeof input === "object" && (input as Record<string, unknown>).action === "sync_financial_summary_saldo") {
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!serviceRoleKey) return jsonResponse({ error: "Konfigurasi database rangkuman keuangan belum lengkap." }, 500, origin);
+
+      const syncData = input as Record<string, unknown>;
+      const reportDate = typeof syncData.report_date === "string" ? syncData.report_date : "";
+      const saldo = syncData.operasional_plus_kerjasama;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate) || typeof saldo !== "number" || !Number.isFinite(saldo) || saldo < 0) {
+        return jsonResponse({ error: "Tanggal atau saldo sinkronisasi tidak valid." }, 400, origin);
+      }
+
+      const endpoint = new URL(`${supabaseUrl}/rest/v1/restaurant_financial_summaries`);
+      endpoint.searchParams.set("report_date", `eq.${reportDate}`);
+      endpoint.searchParams.set("select", "id,report_date");
+      endpoint.searchParams.set("limit", "1");
+      const findResponse = await fetch(endpoint, {
+        headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
+        redirect: "error"
+      });
+      if (!findResponse.ok) {
+        console.error("Financial summary sync lookup failed:", await findResponse.text());
+        return jsonResponse({ error: "Database menolak pencarian rangkuman keuangan." }, 502, origin);
+      }
+      const records: unknown = await findResponse.json();
+      if (!Array.isArray(records) || records.length === 0) {
+        return jsonResponse({ error: `Belum ada Data Keuangan untuk tanggal ${reportDate}.` }, 404, origin);
+      }
+
+      const recordId = (records[0] as Record<string, unknown>).id;
+      if (!isUuid(recordId)) return jsonResponse({ error: "ID rangkuman keuangan tidak valid." }, 502, origin);
+
+      endpoint.search = "";
+      endpoint.searchParams.set("id", `eq.${recordId}`);
+      const updateResponse = await fetch(endpoint, {
+        method: "PATCH",
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal"
+        },
+        body: JSON.stringify({ operasional_plus_kerjasama: saldo }),
+        redirect: "error"
+      });
+      if (!updateResponse.ok) {
+        console.error("Financial summary saldo sync failed:", await updateResponse.text());
+        return jsonResponse({ error: "Database menolak sinkronisasi Saldo Acuan." }, 502, origin);
+      }
+      return jsonResponse({ success: true, report_date: reportDate, operasional_plus_kerjasama: saldo }, 200, origin);
+    }
+
     if (input && typeof input === "object" && (input as Record<string, unknown>).action === "save_financial_summary") {
       const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
       if (!serviceRoleKey) return jsonResponse({ error: "Konfigurasi database rangkuman keuangan belum lengkap." }, 500, origin);

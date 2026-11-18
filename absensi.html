@@ -40,7 +40,7 @@
       <div>
         <p class="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">Manajemen Tim</p>
         <h2 class="font-luxury text-2xl font-bold text-slate-100 sm:text-3xl">Pembukuan Absensi Mingguan</h2>
-        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">Pembukuan baru dimulai setiap hari Senin pukul 00.00 WIB, setelah periode Minggu berakhir. Pilih hari untuk mengisi jam shift secara manual dalam format 24 jam (HH:MM).</p>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">Minggu baru dimulai setiap Senin pukul 00.10 WIB. Absensi Minggu sebelumnya masih bisa dilengkapi sampai 00.09 WIB. Pilih hari untuk mengisi jam shift secara manual dalam format 24 jam (HH:MM).</p>
       </div>
       <div class="flex flex-wrap items-end gap-3">
         <p class="text-xs text-slate-400">Periode <span id="weekRange" class="ml-1 font-semibold text-amber-200"></span></p>
@@ -147,7 +147,7 @@
           <div class="mt-2 flex flex-wrap gap-2">
             <input id="weekStart" type="date" disabled class="field-dark rounded-lg px-3 py-2.5 text-sm opacity-70 [color-scheme:dark]">
           </div>
-          <p class="mt-2 text-[11px] text-slate-500">Absensi hanya menyimpan minggu berjalan. Minggu lampau otomatis masuk ke Riwayat Rekap lalu dihapus dari absensi aktif.</p>
+          <p class="mt-2 text-[11px] text-slate-500">Minggu baru dimulai Senin pukul 00.10 WIB agar staff sempat melengkapi absensi Minggu sebelumnya sampai 00.09. Minggu lampau otomatis masuk ke Riwayat Rekap lalu dihapus dari absensi aktif.</p>
         </div>
         <div class="flex flex-col gap-3 border-b border-amber-900/30 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <p id="staffSnapshotStatus" class="text-xs text-slate-400">Memuat roster staff terakhir yang diperbarui admin...</p>
@@ -200,6 +200,7 @@
     const SUPABASE_URL = 'https://rdnhbqufxidbdwmxxabf.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_e1eww7RhRX3_l95kwvyM4Q_LysMicKv';
     const ATTENDANCE_TIME_ZONE = 'Asia/Jakarta';
+    const WEEKLY_ATTENDANCE_GRACE_MINUTES = 10;
     const STAFF_SNAPSHOT_KEY = '969-resto-attendance-staff-snapshot';
     const nhostModulePromise = import('./nhost/client.js');
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -246,6 +247,25 @@
         day.setUTCDate(monday.getUTCDate() + dayIndex);
         return day.toISOString().slice(0, 10);
       });
+    }
+
+    function getActiveAttendanceWeekDates(now = new Date()) {
+      const today = localDateString(now);
+      const localTime = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+        timeZone: ATTENDANCE_TIME_ZONE,
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      }).formatToParts(now).map(part => [part.type, part.value]));
+
+      if (localTime.weekday === 'Mon' && Number(localTime.hour) === 0 && Number(localTime.minute) < WEEKLY_ATTENDANCE_GRACE_MINUTES) {
+        const previousDate = new Date(`${today}T00:00:00Z`);
+        previousDate.setUTCDate(previousDate.getUTCDate() - 1);
+        return getWeekDates(previousDate.toISOString().slice(0, 10));
+      }
+
+      return getWeekDates(today);
     }
 
     function formatDateLabel(date, options = { day: '2-digit', month: 'short' }) {
@@ -615,8 +635,9 @@
 
     function initializeAttendanceWeek() {
       const today = localDateString();
-      weekStart.value = getWeekDates(today)[0];
-      loadWeekDrafts(today);
+      const activeWeekDates = getActiveAttendanceWeekDates();
+      weekStart.value = activeWeekDates[0];
+      loadWeekDrafts(activeWeekDates.includes(today) ? today : activeWeekDates[6]);
     }
 
     function saveLocalStaffSnapshot(snapshot) {
@@ -899,7 +920,7 @@
     async function archivePastAttendance() {
       try {
         const { requestAttendanceGraphql } = await nhostModulePromise;
-        const currentWeekStart = getWeekDates(localDateString())[0];
+        const currentWeekStart = getActiveAttendanceWeekDates()[0];
         const allShifts = [];
         const pageSize = 500;
         let offset = 0;
@@ -1031,7 +1052,7 @@
     async function syncAttendanceWeek() {
       if (attendanceSyncInProgress) return;
       const today = localDateString();
-      const currentWeekStart = getWeekDates(today)[0];
+      const currentWeekStart = getActiveAttendanceWeekDates()[0];
       if (currentWeekStart === weekDates[0] && (!isAdminAuthenticated || lastAutoArchivedWeekStart === currentWeekStart)) return;
 
       attendanceSyncInProgress = true;

@@ -28,6 +28,9 @@ async function initializeNhost() {
 
 export async function signInAttendanceAdminWithDiscord() {
   await waitForNhost();
+  if (window.location.protocol === 'file:') {
+    throw new Error('Buka website melalui server lokal (misalnya http://localhost:5500), bukan file://.');
+  }
   const redirectTo = `${window.location.origin}/admin/`;
   const result = await nhost.auth.signIn({
     provider: 'discord',

@@ -248,27 +248,8 @@
         </button>
       </div>
 
-      <div class="history-table-wrap">
-        <table class="history-table text-left text-xs text-slate-300">
-          <thead>
-            <tr class="border-b border-amber-900/40 text-amber-300/80 font-luxury uppercase tracking-wider text-[11px]">
-              <th class="py-3 px-3">Periode</th>
-              <th class="py-3 px-3">Saldo</th>
-              <th class="py-3 px-3 text-emerald-400">Saldo Pembagian</th>
-              <th class="py-3 px-3">Modal Simpan</th>
-              <th class="py-3 px-3">Ditarik</th>
-              <th class="py-3 px-3 text-red-400">Setoran (40%)</th>
-              <th class="py-3 px-3 text-blue-400">Gaji Pokok (60%)</th>
-              <th class="py-3 px-3 text-emerald-400">Total Akhir</th>
-              <th class="py-3 px-3">Catatan</th>
-              <th class="py-3 px-3">Perangkum</th>
-              <th class="py-3 px-3 text-center">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody" class="divide-y divide-amber-900/20">
-            <!-- Data baris JS -->
-          </tbody>
-        </table>
+      <div id="historyBody" class="space-y-3" aria-live="polite">
+        <p class="py-8 text-center text-sm text-slate-400">Memuat riwayat...</p>
       </div>
     </div>
 
@@ -671,36 +652,32 @@ Catatan tambahan: ${catatan}`;
         : '';
 
       return `
-        <tr class="history-detail-inline">
-          <td colspan="11" class="p-0">
-            <div class="history-detail-inline-card">
-              <div class="history-detail-inline-header">
-                <div>
-                  <div class="text-[10px] uppercase tracking-[0.14em] text-amber-300 font-bold">Detail Riwayat</div>
-                  <div class="text-[11px] text-slate-400">${item.created_at ? `Disimpan ${new Date(item.created_at).toLocaleString('id-ID')}` : ''}</div>
-                </div>
-                <button type="button" onclick="closeHistoryDetail()" class="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white" aria-label="Tutup detail">
-                  <i class="fa-solid fa-xmark"></i>
-                </button>
-              </div>
-              <div class="history-detail-inline-grid">
-                <div class="history-detail-inline-item"><span class="history-detail-inline-label">Periode</span><strong class="history-detail-inline-value">${item.periode || '-'}</strong></div>
-                <div class="history-detail-inline-item"><span class="history-detail-inline-label">Saldo Mingguan</span><strong class="history-detail-inline-value">${fmt(item.saldo)}</strong></div>
-                <div class="history-detail-inline-item"><span class="history-detail-inline-label">Saldo Pembagian</span><strong class="history-detail-inline-value text-emerald-300">${fmt(item.saldo_pembagian)}</strong></div>
-                <div class="history-detail-inline-item"><span class="history-detail-inline-label">Modal Disimpan</span><strong class="history-detail-inline-value text-amber-300">${fmt(item.modal)}</strong></div>
-                <div class="history-detail-inline-item"><span class="history-detail-inline-label">Reimburse</span><strong class="history-detail-inline-value">${fmt(item.reimburse)}</strong></div>
-                <div class="history-detail-inline-item"><span class="history-detail-inline-label">Total Ditarik</span><strong class="history-detail-inline-value">${fmt(item.ditarik)}</strong></div>
-                <div class="history-detail-inline-item"><span class="history-detail-inline-label">Setoran (40%)</span><strong class="history-detail-inline-value text-red-300">${fmt(item.setoran)}</strong></div>
-                <div class="history-detail-inline-item"><span class="history-detail-inline-label">Gaji Pokok (60%)</span><strong class="history-detail-inline-value text-blue-300">${fmt(item.gaji_pokok)}</strong></div>
-                <div class="history-detail-inline-item"><span class="history-detail-inline-label">Tambahan Kerjasama</span><strong class="history-detail-inline-value text-amber-300">${fmt(item.kerjasama)}</strong></div>
-                <div class="history-detail-inline-item"><span class="history-detail-inline-label">Total Akhir Gaji</span><strong class="history-detail-inline-value text-emerald-300">${fmt(item.total_gaji)}</strong></div>
-                <div class="history-detail-inline-item" style="grid-column: 1 / -1;"><span class="history-detail-inline-label">Nama Perangkum</span><strong class="history-detail-inline-value">${item.nama_perangkum || '-'}</strong></div>
-                <div class="history-detail-inline-item" style="grid-column: 1 / -1;"><span class="history-detail-inline-label">Catatan</span><strong class="history-detail-inline-value text-slate-200">${item.catatan || '-'}</strong></div>
-              </div>
-              ${fotoMarkup}
+        <div class="history-detail-inline-card" role="region" aria-label="Detail riwayat ${item.periode || 'keuangan'}">
+          <div class="history-detail-inline-header">
+            <div>
+              <div class="text-[10px] uppercase tracking-[0.14em] text-amber-300 font-bold">Detail Riwayat</div>
+              <div class="text-[11px] text-slate-400">${item.created_at ? `Disimpan ${new Date(item.created_at).toLocaleString('id-ID')}` : ''}</div>
             </div>
-          </td>
-        </tr>
+            <button type="button" onclick="closeHistoryDetail()" class="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white" aria-label="Tutup detail">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="history-detail-inline-grid">
+            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Periode</span><strong class="history-detail-inline-value">${item.periode || '-'}</strong></div>
+            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Saldo Mingguan</span><strong class="history-detail-inline-value">${fmt(item.saldo)}</strong></div>
+            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Saldo Pembagian</span><strong class="history-detail-inline-value text-emerald-300">${fmt(item.saldo_pembagian)}</strong></div>
+            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Modal Disimpan</span><strong class="history-detail-inline-value text-amber-300">${fmt(item.modal)}</strong></div>
+            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Reimburse</span><strong class="history-detail-inline-value">${fmt(item.reimburse)}</strong></div>
+            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Total Ditarik</span><strong class="history-detail-inline-value">${fmt(item.ditarik)}</strong></div>
+            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Setoran (40%)</span><strong class="history-detail-inline-value text-red-300">${fmt(item.setoran)}</strong></div>
+            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Gaji Pokok (60%)</span><strong class="history-detail-inline-value text-blue-300">${fmt(item.gaji_pokok)}</strong></div>
+            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Tambahan Kerjasama</span><strong class="history-detail-inline-value text-amber-300">${fmt(item.kerjasama)}</strong></div>
+            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Total Akhir Gaji</span><strong class="history-detail-inline-value text-emerald-300">${fmt(item.total_gaji)}</strong></div>
+            <div class="history-detail-inline-item" style="grid-column: 1 / -1;"><span class="history-detail-inline-label">Nama Perangkum</span><strong class="history-detail-inline-value">${item.nama_perangkum || '-'}</strong></div>
+            <div class="history-detail-inline-item" style="grid-column: 1 / -1;"><span class="history-detail-inline-label">Catatan</span><strong class="history-detail-inline-value text-slate-200">${item.catatan || '-'}</strong></div>
+          </div>
+          ${fotoMarkup}
+        </div>
       `;
     }
 
@@ -708,41 +685,43 @@ Catatan tambahan: ${catatan}`;
       historyData = data;
       const body = document.getElementById('historyBody');
       if (data.length === 0) {
-        body.innerHTML = `<tr><td colspan="11" class="text-center py-6 text-slate-500">Belum ada riwayat tersimpan.</td></tr>`;
+        body.innerHTML = '<p class="py-8 text-center text-sm text-slate-400">Belum ada riwayat tersimpan.</p>';
         return;
       }
 
       body.innerHTML = data.map((item) => {
         const isExpanded = String(item.id) === String(expandedHistoryId);
-        const row = `
-          <tr class="cursor-pointer hover:bg-amber-950/20 transition ${isExpanded ? 'bg-amber-950/10' : ''}" onclick="openHistoryDetail('${item.id}')" title="Klik untuk melihat detail">
-            <td class="py-3 px-3 font-semibold text-white">
-              <button type="button" class="history-expand-toggle ${isExpanded ? 'is-expanded' : ''}" onclick="event.stopPropagation(); openHistoryDetail('${item.id}')" aria-label="${isExpanded ? 'Tutup' : 'Buka'} detail ${item.periode || 'riwayat'}" aria-expanded="${isExpanded}">
-                <i class="fa-solid fa-chevron-down"></i>
+        const card = `
+          <article class="rounded-xl border border-amber-900/30 bg-slate-950/50 p-4 transition hover:border-amber-700/50 sm:p-5">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-amber-900/20 pb-3">
+              <button type="button" class="flex min-w-0 items-center gap-2 text-left font-semibold text-white" onclick="openHistoryDetail('${item.id}')" aria-expanded="${isExpanded}" aria-label="${isExpanded ? 'Tutup' : 'Buka'} detail ${item.periode || 'riwayat'}">
+                <span class="history-expand-toggle ${isExpanded ? 'is-expanded' : ''}"><i class="fa-solid fa-chevron-down"></i></span>
+                <span class="break-words">${item.periode || '-'}</span>
               </button>
-              ${item.periode}
-            </td>
-            <td class="py-3 px-3">${fmt(item.saldo)}</td>
-            <td class="py-3 px-3 text-emerald-300 font-semibold">${fmt(item.saldo_pembagian)}</td>
-            <td class="py-3 px-3 text-amber-300">${fmt(item.modal)}</td>
-            <td class="py-3 px-3">${fmt(item.ditarik)}</td>
-            <td class="py-3 px-3 text-red-400 font-semibold">${fmt(item.setoran)}</td>
-            <td class="py-3 px-3 text-blue-400 font-semibold">${fmt(item.gaji_pokok)}</td>
-            <td class="py-3 px-3 text-emerald-400 font-bold">${fmt(item.total_gaji)}</td>
-            <td class="py-3 px-3 ${item.catatan ? 'text-amber-200' : 'text-slate-500'}">${item.catatan ? 'Ada catatan' : 'Tidak ada catatan'}</td>
-            <td class="py-3 px-3 text-amber-200">${item.nama_perangkum || '-'}</td>
-            <td class="py-3 px-3 text-center">
-              <button onclick="event.stopPropagation(); resendHistory('${item.id}')" class="mr-2 text-emerald-400 hover:text-emerald-300 p-1" title="Kirim ulang ke Discord">
-                <i class="fa-brands fa-discord"></i>
-              </button>
-              <button onclick="event.stopPropagation(); deleteHistory('${item.id}')" class="text-red-400 hover:text-red-300 p-1">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </td>
-          </tr>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="resendHistory('${item.id}')" class="rounded-lg border border-emerald-500/30 px-3 py-2 text-emerald-300 transition hover:bg-emerald-950/50" aria-label="Kirim ulang ${item.periode || 'riwayat'} ke Discord">
+                  <i class="fa-brands fa-discord mr-1"></i><span class="text-xs">Kirim Ulang</span>
+                </button>
+                <button type="button" onclick="deleteHistory('${item.id}')" class="rounded-lg border border-rose-500/30 px-3 py-2 text-rose-300 transition hover:bg-rose-950/50" aria-label="Hapus ${item.periode || 'riwayat'}">
+                  <i class="fa-solid fa-trash-can mr-1"></i><span class="text-xs">Hapus</span>
+                </button>
+              </div>
+            </div>
+            <dl class="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-4">
+              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Saldo Mingguan</dt><dd class="mt-1 break-all font-medium text-slate-200">${fmt(item.saldo)}</dd></div>
+              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Saldo Pembagian</dt><dd class="mt-1 break-all font-semibold text-emerald-300">${fmt(item.saldo_pembagian)}</dd></div>
+              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Modal Simpan</dt><dd class="mt-1 break-all font-medium text-amber-300">${fmt(item.modal)}</dd></div>
+              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Ditarik</dt><dd class="mt-1 break-all font-medium text-slate-200">${fmt(item.ditarik)}</dd></div>
+              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Setoran (40%)</dt><dd class="mt-1 break-all font-semibold text-red-300">${fmt(item.setoran)}</dd></div>
+              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Gaji Pokok (60%)</dt><dd class="mt-1 break-all font-semibold text-blue-300">${fmt(item.gaji_pokok)}</dd></div>
+              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Total Akhir Gaji</dt><dd class="mt-1 break-all font-bold text-emerald-300">${fmt(item.total_gaji)}</dd></div>
+              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Perangkum</dt><dd class="mt-1 break-words font-medium text-amber-200">${item.nama_perangkum || '-'}</dd></div>
+              <div class="col-span-2 min-w-0 rounded-lg bg-white/[0.03] p-3 sm:col-span-3 lg:col-span-4"><dt class="text-slate-400">Catatan</dt><dd class="mt-1 whitespace-pre-wrap break-words ${item.catatan ? 'text-amber-200' : 'text-slate-400'}">${item.catatan || 'Tidak ada catatan'}</dd></div>
+            </dl>
+          </article>
         `;
 
-        return isExpanded ? row + renderHistoryDetailCard(item) : row;
+        return isExpanded ? card + renderHistoryDetailCard(item) : card;
       }).join('');
     }
 
@@ -926,7 +905,11 @@ Catatan tambahan: ${catatan}`;
       try {
         renderHistory(await getStoredData());
       } catch (error) {
-        document.getElementById('historyBody').innerHTML = `<tr><td colspan="11" class="text-center py-6 text-red-400">Gagal memuat riwayat online: ${error.message}</td></tr>`;
+        const body = document.getElementById('historyBody');
+        const message = document.createElement('p');
+        message.className = 'py-8 text-center text-sm text-red-400';
+        message.textContent = `Gagal memuat riwayat online: ${error.message}`;
+        body.replaceChildren(message);
       }
     }
 
