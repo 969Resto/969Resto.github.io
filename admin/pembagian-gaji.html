@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="../nhost/auth-loading.css" />
-  <link rel="stylesheet" href="pembagian-gaji.css?v=20261118b" />
+  <link rel="stylesheet" href="pembagian-gaji.css?v=20261128a" />
 </head>
 <body class="min-h-screen p-4 sm:p-6 md:p-8">
   <div id="authLoadingOverlay" role="status" aria-live="polite">
@@ -29,20 +29,29 @@
   </header>
   <main class="max-w-7xl mx-auto space-y-6 py-6">
     
-    <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-3"><div><p class="text-[10px] font-bold tracking-[0.2em] text-cyan-300 uppercase">Kalkulator Internal</p><h2 class="mt-1 text-2xl sm:text-3xl font-bold font-luxury text-slate-100">Pembagian Gaji</h2><p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">Gaji dasar dibagi proporsional sesuai bobot jabatan. Staff kurang dari 15 Jam tidak menerima gaji. Bonus dibagi rata kepada staff 20 Jam.</p></div><div class="flex flex-wrap gap-2"><button id="btnNewAllocation" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-900/50 transition"><i class="fa-solid fa-rotate mr-1"></i> Pembagian Baru</button><button id="btnResetHours" type="button" class="rounded-xl border border-rose-500/40 bg-rose-950/30 px-4 py-2.5 text-xs font-bold text-rose-200 hover:bg-rose-900/50 transition"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Reset Jam Kerja</button><button id="btnResetAdjustments" type="button" class="rounded-xl border border-cyan-500/40 bg-cyan-950/30 px-4 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-900/50 transition"><i class="fa-solid fa-sliders mr-1"></i> Reset Penyesuaian</button><button id="btnResetPaid" type="button" class="rounded-xl border border-orange-500/40 bg-orange-950/30 px-4 py-2.5 text-xs font-bold text-orange-200 hover:bg-orange-900/50 transition"><i class="fa-solid fa-money-check-dollar mr-1"></i> Reset Gaji Diberikan</button><button id="btnExport" type="button" class="rounded-xl border border-cyan-500/40 bg-cyan-950/30 px-4 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-900/50 transition"><i class="fa-solid fa-file-export mr-1"></i> Export CSV</button></div></section>
+    <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-3"><div><p class="text-[10px] font-bold tracking-[0.2em] text-cyan-300 uppercase">Kalkulator Internal</p><h2 class="mt-2 text-2xl sm:text-3xl font-bold font-luxury text-slate-100">Pembagian Gaji</h2><p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">Gaji dan bonus dihitung dari bobot jabatan (65%) serta jam duty (35%). Minimal 15 jam duty untuk gaji dan 20 jam untuk bonus. Data duty diinput manual per periode dan hanya tersimpan di browser ini.</p></div><div class="flex flex-wrap gap-2"><button id="btnNewAllocation" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-900/50 transition"><i class="fa-solid fa-rotate mr-1"></i> Pembagian Baru</button><button id="btnResetHours" type="button" class="rounded-xl border border-rose-500/40 bg-rose-950/30 px-4 py-2.5 text-xs font-bold text-rose-200 hover:bg-rose-900/50 transition"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Reset Jam Duty</button><button id="btnResetContributions" type="button" class="rounded-xl border border-violet-500/40 bg-violet-950/30 px-4 py-2.5 text-xs font-bold text-violet-200 hover:bg-violet-900/50 transition"><i class="fa-solid fa-gauge-high mr-1"></i> Reset Data Kontribusi</button><button id="btnResetAdjustments" type="button" class="rounded-xl border border-cyan-500/40 bg-cyan-950/30 px-4 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-900/50 transition"><i class="fa-solid fa-sliders mr-1"></i> Reset Penyesuaian</button><button id="btnResetPaid" type="button" class="rounded-xl border border-orange-500/40 bg-orange-950/30 px-4 py-2.5 text-xs font-bold text-orange-200 hover:bg-orange-900/50 transition"><i class="fa-solid fa-money-check-dollar mr-1"></i> Reset Gaji Diberikan</button><button id="btnExport" type="button" class="rounded-xl border border-cyan-500/40 bg-cyan-950/30 px-4 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-900/50 transition"><i class="fa-solid fa-file-export mr-1"></i> Export CSV</button></div></section>
     <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
       <label class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-violet-300">Saldo Acuan ($) â€” Manual atau Impor</span><input id="saldoPool" inputmode="numeric" value="0" class="input-dark mt-2 w-full rounded-xl px-3 py-3 text-lg font-bold text-white" /><span class="mt-2 block text-[11px] text-slate-500">Bisa diisi manual kapan saja, atau ambil Operasional + Kerjasama dari Data Keuangan. Dibagi sesuai persentase.</span></label>
       <div class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-fuchsia-300">Persentase Pembagian</span><div class="mt-2 grid grid-cols-2 gap-2"><label class="text-[10px] text-cyan-300">Gaji Dasar (%)<input id="salaryPercent" type="number" min="0" max="100" step="1" value="80" class="input-dark mt-1 w-full rounded-lg px-2 py-2 text-sm font-bold text-cyan-200" /></label><label class="text-[10px] text-amber-300">Bonus (%)<input id="bonusPercent" type="number" min="0" max="100" step="1" value="20" class="input-dark mt-1 w-full rounded-lg px-2 py-2 text-sm font-bold text-amber-200" /></label></div><span class="mt-2 block text-[11px] text-slate-500">Total selalu 100%.</span></div>
       <label class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Total Gaji Dasar (<span id="salaryPercentLabel">80</span>%)</span><input id="salaryPool" readonly value="15,157,920" class="input-dark mt-2 w-full rounded-xl px-3 py-3 text-lg font-bold text-cyan-200 opacity-90" /><span class="mt-2 block text-[11px] text-slate-500">Otomatis dari saldo acuan.</span></label>
       <label class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Total Bonus (<span id="bonusPercentLabel">20</span>%)</span><input id="bonusPool" readonly value="3,789,480" class="input-dark mt-2 w-full rounded-xl px-3 py-3 text-lg font-bold text-amber-200 opacity-90" /><span class="mt-2 block text-[11px] text-slate-500">Otomatis dari saldo acuan.</span></label>
-      <div class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Bonus Per Orang</span><strong id="bonusEach" class="mt-2 block text-lg text-emerald-300">$0</strong><span id="loadState" class="mt-2 block text-[11px] text-slate-500">Memuat data staff...</span></div>
+      <div class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Rata-rata Bonus</span><strong id="bonusEach" class="mt-2 block text-lg text-emerald-300">$0</strong><span id="loadState" class="mt-2 block text-[11px] text-slate-500">Memuat data staff...</span></div>
+    </section>
+    <section class="portal-card rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div><h3 class="text-sm font-bold text-violet-200">Bobot Kontribusi</h3><p class="mt-1 text-[11px] text-slate-500">Bobot jabatan lebih dominan (65%); jam duty tetap diperhitungkan (35%).</p></div>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="text-[10px] font-semibold text-cyan-300">Jabatan<input id="roleContributionWeight" type="number" min="0" step="1" value="65" class="contribution-weight-input input-dark mt-1 w-full rounded-lg px-2 py-2 text-sm font-bold text-cyan-200"></label>
+          <label class="text-[10px] font-semibold text-violet-300">Jam duty<input id="dutyContributionWeight" type="number" min="0" step="1" value="35" class="contribution-weight-input input-dark mt-1 w-full rounded-lg px-2 py-2 text-sm font-bold text-violet-200"></label>
+        </div>
+      </div>
     </section>
     <section class="grid grid-cols-2 lg:grid-cols-6 gap-3"><div class="portal-card rounded-xl p-4"><span class="text-[10px] uppercase tracking-wider text-slate-400">Staff Aktif</span><strong id="activeCount" class="mt-1 block text-xl text-white">0</strong></div><div class="portal-card rounded-xl p-4 border-emerald-400/30"><span class="text-[10px] uppercase tracking-wider text-emerald-300">Penerima Gaji</span><strong id="salaryRecipientCount" class="mt-1 block text-xl text-emerald-300">0</strong><span class="mt-1 block text-[10px] text-slate-500">Min. 15 Jam</span></div><div class="portal-card rounded-xl p-4"><span class="text-[10px] uppercase tracking-wider text-slate-400">Total Bobot</span><strong id="weightTotal" class="mt-1 block text-xl text-cyan-300">0</strong></div><div class="portal-card rounded-xl p-4"><span class="text-[10px] uppercase tracking-wider text-slate-400">Penerima Bonus</span><strong id="bonusCount" class="mt-1 block text-xl text-amber-300">0</strong></div><div class="portal-card rounded-xl p-4"><span class="text-[10px] uppercase tracking-wider text-slate-400">Gaji Terhitung</span><strong id="salaryTotal" class="mt-1 block text-lg text-emerald-300">$0</strong></div><div class="portal-card rounded-xl p-4 col-span-2 lg:col-span-1"><span class="text-[10px] uppercase tracking-wider text-slate-400">Total Dibagikan</span><strong id="grandTotal" class="mt-1 block text-lg text-white">$0</strong></div></section>
     <section class="portal-card rounded-2xl p-4 sm:p-6">
       <div class="flex flex-col gap-3 border-b border-amber-900/30 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 class="text-lg font-bold font-luxury text-slate-100">Rincian Per Staff</h3>
-          <p class="mt-1 text-xs text-slate-500">Gunakan satu nilai penyesuaian per staff. Nilai positif menambah total dan dipotong dari gaji serta bonus staff lain; nilai negatif mengurangi staff tersebut dan ditambahkan kembali ke pembagian.</p>
+          <p class="mt-1 text-xs text-slate-500">Pembagian mengikuti jam duty dan bobot jabatan; penyesuaian manual tetap tersedia.</p>
         </div>
         <div class="flex flex-col gap-2 sm:items-end">
           <span id="tableNote" class="text-xs text-emerald-300">-</span>
@@ -64,9 +73,9 @@
       </div>
       <p id="salarySearchStatus" class="mt-2 text-[11px] text-slate-400" role="status" aria-live="polite">Tampilkan semua staff.</p>
       <span id="discordAnnouncementStatus" class="sr-only" aria-live="polite"></span>
-      <div class="mt-4 overflow-x-auto rounded-xl border border-amber-900/25">
-        <table class="salary-table w-full min-w-[1180px] border-collapse text-left text-xs">
-          <thead><tr class="text-[10px] uppercase tracking-wider text-amber-200"><th class="px-4 py-3">No</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Jabatan</th><th class="px-4 py-3 text-center">Bobot Pilihan</th><th class="px-4 py-3">Jam Kerja</th><th class="px-4 py-3 text-right">Gaji Dasar</th><th class="px-4 py-3 text-right">Bonus</th><th class="px-4 py-3 text-right">Penyesuaian Gaji & Bonus</th><th class="px-4 py-3 text-right">Total Diterima</th><th class="px-4 py-3 text-center">Gaji Diberikan</th></tr></thead>
+      <div class="mt-4 rounded-xl border border-amber-900/25">
+        <table class="salary-table salary-detail-table w-full border-collapse text-left text-xs">
+          <thead><tr class="text-[10px] uppercase tracking-wider text-amber-200"><th class="px-4 py-3">No</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Jabatan</th><th class="px-4 py-3 text-center">Bobot Jabatan</th><th class="px-4 py-3 text-right">Jam Duty / Kelayakan</th><th class="px-4 py-3 text-right">Porsi Kontribusi</th><th class="px-4 py-3 text-right">Gaji Dasar</th><th class="px-4 py-3 text-right">Bonus</th><th class="px-4 py-3 text-right">Penyesuaian Gaji & Bonus</th><th class="px-4 py-3 text-right">Total Diterima</th><th class="px-4 py-3 text-center">Gaji Diberikan</th></tr></thead>
           <tbody id="salaryBody" class="divide-y divide-amber-900/15"></tbody>
           <tfoot id="salaryFoot"></tfoot>
         </table>
@@ -106,6 +115,8 @@
     const saldoStorageKey = '969-resto-salary-saldo';
     const periodDateStorageKey = '969-resto-salary-period-date';
     const adjustmentStorageKey = '969-resto-salary-adjustments';
+    const dutyHoursStorageKey = '969-resto-salary-duty-hours';
+    const contributionWeightsStorageKey = '969-resto-salary-contribution-weights-v2';
     const settingsTable = 'salary_allocation_settings';
     const historyTable = 'salary_allocation_history';
     let salaryNameSearch = '';
@@ -115,10 +126,12 @@
     let paidData = JSON.parse(localStorage.getItem(paidStorageKey) || '{}');
     let weightData = JSON.parse(localStorage.getItem(weightStorageKey) || '{}');
     let adjustmentData = JSON.parse(localStorage.getItem(adjustmentStorageKey) || '{}');
+    let dutyHoursData = {};
     let salaryHistory = JSON.parse(localStorage.getItem(historyStorageKey) || '[]');
     let salaryPercent = Math.min(100, Math.max(0, Number(localStorage.getItem(percentStorageKey) || 80)));
     let onlineSaveTimer;
     let financialSyncTimer;
+    let onlineContributionSchemaAvailable = true;
     let pendingConfirmAction = null;
     let pendingAltConfirmAction = null;
     const formatDotNumber = value => Math.round(Number(value) || 0).toLocaleString('id-ID');
@@ -133,6 +146,63 @@
       if (value && typeof value === 'object') return (Number(value.salary) || 0) + (Number(value.bonus) || 0);
       return 0;
     };
+    function contributionWeights() {
+      const weights = {
+        role: Math.max(0, Number(document.getElementById('roleContributionWeight').value) || 0),
+        duty: Math.max(0, Number(document.getElementById('dutyContributionWeight').value) || 0)
+      };
+      const total = weights.role + weights.duty;
+      return total ? { role: weights.role / total, duty: weights.duty / total } : { role: 1, duty: 0 };
+    }
+    function contributionShares(rows) {
+      const weights = contributionWeights();
+      const totals = rows.reduce((result, staff) => ({
+        role: result.role + staff.weight,
+        duty: result.duty + staff.dutyHours
+      }), { role: 0, duty: 0 });
+      const activeWeightTotal = weights.role + (totals.duty > 0 ? weights.duty : 0);
+      return new Map(rows.map(staff => {
+        const roleShare = totals.role ? staff.weight / totals.role : 0;
+        const dutyShare = totals.duty ? staff.dutyHours / totals.duty : 0;
+        const share = activeWeightTotal
+          ? (roleShare * weights.role + (totals.duty ? dutyShare * weights.duty : 0)) / activeWeightTotal
+          : roleShare;
+        return [staff.id, share];
+      }));
+    }
+    function readPeriodContributionData(storageKey) {
+      const byPeriod = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      return byPeriod[periodDateInput.value] || {};
+    }
+    function readAllPeriodContributionData(storageKey) {
+      const byPeriod = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      return byPeriod && typeof byPeriod === 'object' && !Array.isArray(byPeriod) ? byPeriod : {};
+    }
+    function savePeriodContributionData(storageKey, data) {
+      const byPeriod = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      byPeriod[periodDateInput.value] = data;
+      localStorage.setItem(storageKey, JSON.stringify(byPeriod));
+    }
+    function clearPeriodContributionData(storageKey) {
+      const byPeriod = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      delete byPeriod[periodDateInput.value];
+      localStorage.setItem(storageKey, JSON.stringify(byPeriod));
+    }
+    function applyContributionWeights(settings) {
+      const isLegacySetting = settings && Object.prototype.hasOwnProperty.call(settings, 'sales');
+      const values = isLegacySetting ? { role: 65, duty: 35 } : (settings || {});
+      const weights = { role: values.role ?? 65, duty: values.duty ?? 35 };
+      document.getElementById('roleContributionWeight').value = weights.role;
+      document.getElementById('dutyContributionWeight').value = weights.duty;
+      localStorage.setItem(contributionWeightsStorageKey, JSON.stringify(weights));
+    }
+    function currentContributionWeightSettings() {
+      const values = contributionWeights();
+      return { role: values.role * 100, duty: values.duty * 100 };
+    }
+    function isMissingContributionSchema(error) {
+      return error && (error.code === 'PGRST204' || error.code === '42703');
+    }
     const money = value => { const rounded = Math.round(Number(value) || 0); return rounded < 0 ? '-$' + formatDotNumber(Math.abs(rounded)) : '$' + formatDotNumber(rounded); };
     const displayedMoneyAmount = id => Number(document.getElementById(id).textContent.replace(/[^0-9-]/g, '')) || 0;
     const historyBonusPool = item => item.bonusPool ?? (Number(item.saldoPool || 0) - Math.round(Number(item.saldoPool || 0) * Number(item.salaryPercent ?? 80) / 100));
@@ -144,9 +214,134 @@
     function acceptConfirmModal() { const action = pendingConfirmAction; const nameInput = document.getElementById('confirmSultanName'); if (!document.getElementById('confirmSultanNameField').classList.contains('hidden')) { nameInput.value = nameInput.value.trim(); if (!nameInput.reportValidity()) return; } closeConfirmModal(); if (action) action(nameInput.value.trim()); }
     function acceptAltConfirmModal() { const action = pendingAltConfirmAction; closeConfirmModal(); if (action) action(); }
     function scheduleOnlineSave() { clearTimeout(onlineSaveTimer); onlineSaveTimer = setTimeout(saveOnlineSettings, 500); }
-    async function saveOnlineSettings() { const percentages = normalizePercentages(); const saldo = amount('saldoPool'); localStorage.setItem(saldoStorageKey, String(saldo)); localStorage.setItem(weightStorageKey, JSON.stringify(weightData)); localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData)); const { error } = await supabaseClient.from(settingsTable).upsert({ id: 'default', saldo_pool: saldo, salary_percent: percentages.salaryPercent, hours_data: hoursData, paid_data: paidData, weight_data: weightData, adjustment_data: adjustmentData, staff_data: staffData, updated_at: new Date().toISOString() }, { onConflict: 'id' }); if (error) console.warn('Konfigurasi belum tersimpan online:', error.message); }
-    function applyOnlineSettings(settings) { const saldo = Number(settings.saldo_pool || 0); salaryPercent = Number(settings.salary_percent ?? 80); document.getElementById('saldoPool').value = saldo.toLocaleString('id-ID'); document.getElementById('salaryPercent').value = salaryPercent; document.getElementById('bonusPercent').value = 100 - salaryPercent; hoursData = settings.hours_data || {}; paidData = settings.paid_data || {}; weightData = settings.weight_data || {}; adjustmentData = settings.adjustment_data || {}; staffData = Array.isArray(settings.staff_data) ? settings.staff_data : latestStaffData; localStorage.setItem(saldoStorageKey, String(saldo)); localStorage.setItem(storageKey, JSON.stringify(hoursData)); localStorage.setItem(paidStorageKey, JSON.stringify(paidData)); localStorage.setItem(weightStorageKey, JSON.stringify(weightData)); localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData)); syncPoolsFromSaldo(); calculate(); }
-    async function loadOnlineData() { const settingsResult = await supabaseClient.from(settingsTable).select('*').eq('id', 'default').maybeSingle(); if (!settingsResult.error && settingsResult.data) { applyOnlineSettings(settingsResult.data); if (!Array.isArray(settingsResult.data.staff_data) && latestStaffData.length) await saveOnlineSettings(); } else if (latestStaffData.length) { staffData = latestStaffData; calculate(); await saveOnlineSettings(); } const historyResult = await supabaseClient.from(historyTable).select('*').order('created_at', { ascending: false }); if (!historyResult.error && historyResult.data) { salaryHistory = historyResult.data.map(item => ({ id: item.id, label: item.label, createdAt: item.created_at, saldoPool: item.saldo_pool, salaryPercent: item.salary_percent, salaryPool: Math.round(Number(item.saldo_pool || 0) * Number(item.salary_percent ?? 80) / 100), bonusPercent: item.bonus_percent, hours: item.hours_data || {}, paid: item.paid_data || {}, weight: item.weight_data || {}, adjustment: item.adjustment_data || {}, staffData: item.staff_data, staffCount: item.staff_count, total: item.total })); localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory)); renderHistory(); } document.getElementById('loadState').textContent = `${staffData.length} staff aktif dimuat`; }
+    async function saveOnlineSettings() {
+      const percentages = normalizePercentages();
+      const saldo = amount('saldoPool');
+      localStorage.setItem(saldoStorageKey, String(saldo));
+      localStorage.setItem(weightStorageKey, JSON.stringify(weightData));
+      localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData));
+      const basePayload = {
+        id: 'default',
+        saldo_pool: saldo,
+        salary_percent: percentages.salaryPercent,
+        hours_data: hoursData,
+        paid_data: paidData,
+        weight_data: weightData,
+        adjustment_data: adjustmentData,
+        staff_data: staffData,
+        updated_at: new Date().toISOString()
+      };
+      const contributionPayload = {
+        ...basePayload,
+        duty_hours_data: readAllPeriodContributionData(dutyHoursStorageKey),
+        contribution_weights: currentContributionWeightSettings(),
+        period_date: periodDateInput.value || null
+      };
+      let usedLegacyPayload = false;
+      let result = await supabaseClient.from(settingsTable).upsert(contributionPayload, { onConflict: 'id' });
+      if (result.error && isMissingContributionSchema(result.error)) {
+        onlineContributionSchemaAvailable = false;
+        usedLegacyPayload = true;
+        console.warn('Migrasi data duty belum diterapkan di Supabase:', result.error.message);
+        result = await supabaseClient.from(settingsTable).upsert(basePayload, { onConflict: 'id' });
+      }
+      const { error } = result;
+      if (error) {
+        console.warn('Konfigurasi belum tersimpan online:', error.message);
+        document.getElementById('loadState').textContent = `Gagal menyimpan online: ${error.message}`;
+        return false;
+      }
+      if (!usedLegacyPayload) onlineContributionSchemaAvailable = true;
+      document.getElementById('loadState').textContent = onlineContributionSchemaAvailable
+        ? `${staffData.length} staff aktif dimuat; data tersimpan online`
+        : `${staffData.length} staff aktif; data gaji tersimpan online, duty menunggu migrasi Supabase`;
+      return true;
+    }
+    function applyOnlineSettings(settings) {
+      const saldo = Number(settings.saldo_pool || 0);
+      salaryPercent = Number(settings.salary_percent ?? 80);
+      document.getElementById('saldoPool').value = saldo.toLocaleString('id-ID');
+      document.getElementById('salaryPercent').value = salaryPercent;
+      document.getElementById('bonusPercent').value = 100 - salaryPercent;
+      hoursData = settings.hours_data || {};
+      paidData = settings.paid_data || {};
+      weightData = settings.weight_data || {};
+      adjustmentData = settings.adjustment_data || {};
+      staffData = Array.isArray(settings.staff_data) ? settings.staff_data : latestStaffData;
+      if (settings.duty_hours_data && typeof settings.duty_hours_data === 'object' && !Array.isArray(settings.duty_hours_data)) {
+        localStorage.setItem(dutyHoursStorageKey, JSON.stringify(settings.duty_hours_data));
+      }
+      if (settings.period_date && /^\d{4}-\d{2}-\d{2}$/.test(settings.period_date)) {
+        periodDateInput.value = settings.period_date;
+        localStorage.setItem(periodDateStorageKey, settings.period_date);
+      }
+      const savedWeights = JSON.parse(localStorage.getItem(contributionWeightsStorageKey) || 'null');
+      applyContributionWeights(settings.contribution_weights || savedWeights);
+      dutyHoursData = readPeriodContributionData(dutyHoursStorageKey);
+      localStorage.setItem(saldoStorageKey, String(saldo));
+      localStorage.setItem(storageKey, JSON.stringify(hoursData));
+      localStorage.setItem(paidStorageKey, JSON.stringify(paidData));
+      localStorage.setItem(weightStorageKey, JSON.stringify(weightData));
+      localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData));
+      syncPoolsFromSaldo();
+      calculate();
+    }
+    async function loadOnlineData() {
+      const settingsResult = await supabaseClient.from(settingsTable).select('*').eq('id', 'default').maybeSingle();
+      let settingsError = settingsResult.error?.message || '';
+      if (!settingsResult.error && settingsResult.data) {
+        applyOnlineSettings(settingsResult.data);
+        const needsSync = !Array.isArray(settingsResult.data.staff_data)
+          || !settingsResult.data.duty_hours_data
+          || !settingsResult.data.contribution_weights
+          || !settingsResult.data.period_date;
+        if (needsSync && !await saveOnlineSettings()) settingsError = 'Konfigurasi lama gagal disinkronkan.';
+      } else if (latestStaffData.length) {
+        staffData = latestStaffData;
+        calculate();
+        if (!await saveOnlineSettings()) settingsError = 'Konfigurasi awal gagal disimpan.';
+      }
+
+      const historyResult = await supabaseClient.from(historyTable).select('*').order('created_at', { ascending: false });
+      let historyError = historyResult.error?.message || '';
+      if (!historyResult.error && historyResult.data) {
+        const localSnapshots = salaryHistory;
+        salaryHistory = historyResult.data.map(item => {
+          const localSnapshot = localSnapshots.find(snapshot => String(snapshot.id) === String(item.id));
+          return {
+            id: item.id,
+            label: item.label,
+            createdAt: item.created_at,
+            saldoPool: item.saldo_pool,
+            salaryPercent: item.salary_percent,
+            salaryPool: Math.round(Number(item.saldo_pool || 0) * Number(item.salary_percent ?? 80) / 100),
+            bonusPercent: item.bonus_percent,
+            hours: item.hours_data || {},
+            paid: item.paid_data || {},
+            weight: item.weight_data || {},
+            adjustment: item.adjustment_data || {},
+            dutyHours: item.duty_hours_data || localSnapshot?.dutyHours || {},
+            contributionWeights: item.contribution_weights || localSnapshot?.contributionWeights,
+            periodDate: item.period_date || localSnapshot?.periodDate,
+            staffData: item.staff_data,
+            staffCount: item.staff_count,
+            total: item.total
+          };
+        });
+        localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory));
+        renderHistory();
+      }
+      const status = [
+        `${staffData.length} staff aktif dimuat`,
+        settingsError
+          ? `data online gagal dimuat/disimpan: ${settingsError}`
+          : onlineContributionSchemaAvailable
+            ? 'data tersinkron online'
+            : 'data gaji tersinkron online; duty dan rasio menunggu migrasi Supabase',
+        historyError ? `riwayat gagal dimuat: ${historyError}` : ''
+      ].filter(Boolean).join('; ');
+      document.getElementById('loadState').textContent = status;
+    }
     function formatInput(event) { const digits = event.target.value.replace(/\D/g, ''); event.target.value = digits ? Number(digits).toLocaleString('id-ID') : ''; calculate(); }
     function formatHistoryDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '-' : new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date); }
     function currentPeriodLabel() { const value = document.getElementById('periodDate').value; const date = value ? new Date(`${value}T12:00:00`) : new Date(); return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).format(date); }
@@ -191,10 +386,123 @@
         status.className = 'mt-1 block max-w-56 text-[10px] text-rose-300';
       }
     }
-    async function saveHistory(labelOverride, requireOnline = false) { const overrideLabel = typeof labelOverride === 'string' ? labelOverride.trim() : ''; const inputLabel = document.getElementById('historyLabel').value.trim(); const automaticLabel = `Pembagian ${currentPeriodLabel()}`; const label = overrideLabel || inputLabel || automaticLabel; const rows = currentRows(); const percentages = normalizePercentages(); const snapshot = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, label, createdAt: new Date().toISOString(), saldoPool: amount('saldoPool'), salaryPercent: percentages.salaryPercent, bonusPercent: percentages.bonusPercent, salaryPool: amount('salaryPool'), bonusPool: amount('bonusPool'), hours: { ...hoursData }, paid: { ...paidData }, weight: { ...weightData }, adjustment: { ...adjustmentData }, staffData: staffData.map(staff => ({ id: staff.id, name: staff.name, role: staff.role, status: staff.status })), staffCount: rows.length, total: displayedMoneyAmount('grandTotal') }; salaryHistory = [snapshot, ...salaryHistory]; localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory)); if (!overrideLabel) document.getElementById('historyLabel').value = ''; renderHistory(); const { data, error } = await supabaseClient.from(historyTable).insert({ label: snapshot.label, saldo_pool: snapshot.saldoPool, salary_percent: snapshot.salaryPercent, bonus_percent: snapshot.bonusPercent, hours_data: snapshot.hours, paid_data: snapshot.paid, weight_data: snapshot.weight, adjustment_data: snapshot.adjustment, staff_data: snapshot.staffData, staff_count: snapshot.staffCount, total: snapshot.total }).select('id,created_at').single(); if (!error && data) { snapshot.id = data.id; snapshot.createdAt = data.created_at; salaryHistory[0] = snapshot; localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory)); renderHistory(); return true; } if (error) console.warn('Riwayat belum tersimpan online:', error.message); if (requireOnline) { salaryHistory = salaryHistory.filter(item => item.id !== snapshot.id); localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory)); renderHistory(); document.getElementById('loadState').textContent = `Riwayat gagal tersimpan: ${error?.message || 'respons Supabase tidak lengkap'}`; return false; } return true; }
-    function loadHistory(id) { const snapshot = salaryHistory.find(item => item.id === id); if (!snapshot) return; const saldo = snapshot.saldoPool ?? ((snapshot.salaryPool || 0) + (snapshot.bonusPool || 0)); salaryPercent = Number(snapshot.salaryPercent ?? 80); document.getElementById('salaryPercent').value = salaryPercent; document.getElementById('bonusPercent').value = Number(snapshot.bonusPercent ?? (100 - salaryPercent)); document.getElementById('saldoPool').value = Number(saldo).toLocaleString('id-ID'); syncPoolsFromSaldo(); hoursData = { ...(snapshot.hours || {}) }; paidData = { ...(snapshot.paid || {}) }; weightData = { ...(snapshot.weight || {}) }; adjustmentData = { ...(snapshot.adjustment || snapshot.adjustmentData || {}) }; if (Array.isArray(snapshot.staffData)) staffData = snapshot.staffData; localStorage.setItem(storageKey, JSON.stringify(hoursData)); localStorage.setItem(paidStorageKey, JSON.stringify(paidData)); localStorage.setItem(weightStorageKey, JSON.stringify(weightData)); localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData)); calculate(); scheduleOnlineSave(); }
+    async function saveHistory(labelOverride, requireOnline = false) {
+      const overrideLabel = typeof labelOverride === 'string' ? labelOverride.trim() : '';
+      const inputLabel = document.getElementById('historyLabel').value.trim();
+      const automaticLabel = `Pembagian ${currentPeriodLabel()}`;
+      const label = overrideLabel || inputLabel || automaticLabel;
+      const rows = currentRows();
+      const percentages = normalizePercentages();
+      const snapshot = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        label,
+        createdAt: new Date().toISOString(),
+        periodDate: periodDateInput.value,
+        saldoPool: amount('saldoPool'),
+        salaryPercent: percentages.salaryPercent,
+        bonusPercent: percentages.bonusPercent,
+        salaryPool: amount('salaryPool'),
+        bonusPool: amount('bonusPool'),
+        hours: { ...hoursData },
+        paid: { ...paidData },
+        weight: { ...weightData },
+        adjustment: { ...adjustmentData },
+        dutyHours: { ...dutyHoursData },
+        contributionWeights: currentContributionWeightSettings(),
+        staffData: staffData.map(staff => ({ id: staff.id, name: staff.name, role: staff.role, status: staff.status })),
+        staffCount: rows.length,
+        total: displayedMoneyAmount('grandTotal')
+      };
+      salaryHistory = [snapshot, ...salaryHistory];
+      localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory));
+      if (!overrideLabel) document.getElementById('historyLabel').value = '';
+      renderHistory();
+
+      const basePayload = {
+        label: snapshot.label,
+        saldo_pool: snapshot.saldoPool,
+        salary_percent: snapshot.salaryPercent,
+        bonus_percent: snapshot.bonusPercent,
+        hours_data: snapshot.hours,
+        paid_data: snapshot.paid,
+        weight_data: snapshot.weight,
+        adjustment_data: snapshot.adjustment,
+        staff_data: snapshot.staffData,
+        staff_count: snapshot.staffCount,
+        total: snapshot.total
+      };
+      const contributionPayload = {
+        ...basePayload,
+        duty_hours_data: snapshot.dutyHours,
+        contribution_weights: snapshot.contributionWeights,
+        period_date: snapshot.periodDate
+      };
+      let usedLegacyPayload = false;
+      let result = await supabaseClient.from(historyTable).insert(contributionPayload).select('id,created_at').single();
+      if (result.error && isMissingContributionSchema(result.error)) {
+        onlineContributionSchemaAvailable = false;
+        usedLegacyPayload = true;
+        console.warn('Migrasi riwayat duty belum diterapkan di Supabase:', result.error.message);
+        result = await supabaseClient.from(historyTable).insert(basePayload).select('id,created_at').single();
+      }
+      const { data, error } = result;
+      if (!error && data) {
+        snapshot.id = data.id;
+        snapshot.createdAt = data.created_at;
+        salaryHistory[0] = snapshot;
+        localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory));
+        renderHistory();
+        if (!usedLegacyPayload) onlineContributionSchemaAvailable = true;
+        if (!onlineContributionSchemaAvailable) {
+          document.getElementById('loadState').textContent = 'Riwayat tersimpan online; duty dan rasio menunggu migrasi Supabase';
+        }
+        return true;
+      }
+
+      if (error) {
+        console.warn('Riwayat belum tersimpan online:', error.message);
+        document.getElementById('loadState').textContent = `Riwayat gagal tersimpan online: ${error.message}`;
+      }
+      if (requireOnline) {
+        salaryHistory = salaryHistory.filter(item => item.id !== snapshot.id);
+        localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory));
+        renderHistory();
+        document.getElementById('loadState').textContent = `Riwayat gagal tersimpan: ${error?.message || 'respons Supabase tidak lengkap'}`;
+        return false;
+      }
+      return true;
+    }
+    function loadHistory(id) {
+      const snapshot = salaryHistory.find(item => item.id === id);
+      if (!snapshot) return;
+      const saldo = snapshot.saldoPool ?? ((snapshot.salaryPool || 0) + (snapshot.bonusPool || 0));
+      salaryPercent = Number(snapshot.salaryPercent ?? 80);
+      document.getElementById('salaryPercent').value = salaryPercent;
+      document.getElementById('bonusPercent').value = Number(snapshot.bonusPercent ?? (100 - salaryPercent));
+      document.getElementById('saldoPool').value = Number(saldo).toLocaleString('id-ID');
+      if (snapshot.periodDate && /^\d{4}-\d{2}-\d{2}$/.test(snapshot.periodDate)) {
+        periodDateInput.value = snapshot.periodDate;
+        localStorage.setItem(periodDateStorageKey, snapshot.periodDate);
+      }
+      syncPoolsFromSaldo();
+      hoursData = { ...(snapshot.hours || {}) };
+      paidData = { ...(snapshot.paid || {}) };
+      weightData = { ...(snapshot.weight || {}) };
+      adjustmentData = { ...(snapshot.adjustment || snapshot.adjustmentData || {}) };
+      dutyHoursData = { ...(snapshot.dutyHours || {}) };
+      if (snapshot.contributionWeights) applyContributionWeights(snapshot.contributionWeights);
+      if (Array.isArray(snapshot.staffData)) staffData = snapshot.staffData;
+      localStorage.setItem(storageKey, JSON.stringify(hoursData));
+      localStorage.setItem(paidStorageKey, JSON.stringify(paidData));
+      localStorage.setItem(weightStorageKey, JSON.stringify(weightData));
+      localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData));
+      savePeriodContributionData(dutyHoursStorageKey, dutyHoursData);
+      calculate();
+      scheduleOnlineSave();
+    }
     async function deleteHistory(id) { salaryHistory = salaryHistory.filter(item => item.id !== id); localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory)); renderHistory(); const { error } = await supabaseClient.from(historyTable).delete().eq('id', id); if (error) console.warn('Riwayat online tidak terhapus:', error.message); }
-    function resetHours() { openConfirmModal('Semua jam kerja akan diubah menjadi < 15 Jam. Data status pembayaran tetap aman.', 'Reset Jam Kerja', () => { hoursData = Object.fromEntries(staffData.map(staff => [staff.id, '< 15 Jam'])); localStorage.setItem(storageKey, JSON.stringify(hoursData)); calculate(); scheduleOnlineSave(); }); }
+    function resetHours() { openConfirmModal('Jam duty manual periode ini akan dikosongkan. Status pembayaran tetap aman.', 'Reset Jam Duty', () => { dutyHoursData = {}; clearPeriodContributionData(dutyHoursStorageKey); calculate(); scheduleOnlineSave(); }); }
+    function resetContributions() { openConfirmModal('Jam duty manual periode ini akan dikosongkan. Rasio bobot dikembalikan ke 65% jabatan dan 35% duty.', 'Reset Data Kontribusi', () => { dutyHoursData = {}; applyContributionWeights({ role: 65, duty: 35 }); clearPeriodContributionData(dutyHoursStorageKey); calculate(); scheduleOnlineSave(); }); }
     function resetPaidStatus() { openConfirmModal('Semua status Gaji Diberikan akan dikembalikan menjadi Belum.', 'Reset Status', () => { paidData = {}; localStorage.removeItem(paidStorageKey); calculate(); scheduleOnlineSave(); }); }
     function resetAdjustments() { openConfirmModal('Semua penyesuaian gaji dan bonus untuk seluruh staff akan dikembalikan menjadi 0.', 'Reset Penyesuaian', () => { adjustmentData = {}; localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData)); calculate(); scheduleOnlineSave(); }); }
     async function startNewAllocation(saveCurrent) {
@@ -214,27 +522,92 @@
       staffData = nextStaffData;
       weightData = {};
       adjustmentData = {};
+      dutyHoursData = {};
       hoursData = Object.fromEntries(staffData.map(staff => [staff.id, '< 15 Jam']));
       paidData = {};
       document.getElementById('saldoPool').value = '0';
       localStorage.setItem(storageKey, JSON.stringify(hoursData));
       localStorage.setItem(weightStorageKey, JSON.stringify(weightData));
       localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData));
+      clearPeriodContributionData(dutyHoursStorageKey);
       localStorage.removeItem(paidStorageKey);
       localStorage.setItem(saldoStorageKey, '0');
       syncPoolsFromSaldo();
       calculate();
-      await saveOnlineSettings();
-      document.getElementById('loadState').textContent = `${staffData.length} staff aktif dimuat; bobot diperbarui sesuai jabatan`;
+      const saved = await saveOnlineSettings();
+      if (saved) document.getElementById('loadState').textContent = `${staffData.length} staff aktif dimuat; bobot diperbarui sesuai jabatan`;
     }
     function openEditHistory(id) { const snapshot = salaryHistory.find(item => String(item.id) === String(id)); if (!snapshot) return; document.getElementById('editHistoryLabel').value = snapshot.label || ''; document.getElementById('editHistoryModal').dataset.historyId = id; document.getElementById('editHistoryModal').classList.add('is-open'); document.getElementById('editHistoryLabel').focus(); }
     function closeEditHistory() { document.getElementById('editHistoryModal').classList.remove('is-open'); }
     async function saveEditedHistory(event) { event.preventDefault(); const modal = document.getElementById('editHistoryModal'); const id = modal.dataset.historyId; const label = document.getElementById('editHistoryLabel').value.trim(); if (!id || !label) return; const saveButton = document.getElementById('btnSaveEditHistory'); saveButton.disabled = true; const { data, error } = await supabaseClient.from(historyTable).update({ label }).eq('id', id).select('id,label').single(); saveButton.disabled = false; if (error) { console.warn('Judul riwayat gagal diperbarui:', error.message); document.getElementById('loadState').textContent = `Judul gagal diperbarui: ${error.message}`; return; } const snapshot = salaryHistory.find(item => String(item.id) === String(id)); if (snapshot) snapshot.label = data?.label || label; localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory)); renderHistory(); closeEditHistory(); }
-    function currentSnapshotPayload(label) { const rows = currentRows(); const percentages = normalizePercentages(); return { ...(label === undefined ? {} : { label }), saldo_pool: amount('saldoPool'), salary_percent: percentages.salaryPercent, bonus_percent: percentages.bonusPercent, hours_data: { ...hoursData }, paid_data: { ...paidData }, weight_data: { ...weightData }, adjustment_data: { ...adjustmentData }, staff_data: staffData.map(staff => ({ id: staff.id, name: staff.name, role: staff.role, status: staff.status })), staff_count: rows.length, total: displayedMoneyAmount('grandTotal') }; }
-    async function updateHistorySnapshot(id, label) { const snapshot = salaryHistory.find(item => String(item.id) === String(id)); if (!snapshot) return; const payload = currentSnapshotPayload(label); const { error } = await supabaseClient.from(historyTable).update(payload).eq('id', id); if (error) { console.warn('Snapshot riwayat gagal diperbarui:', error.message); document.getElementById('loadState').textContent = `Snapshot gagal diperbarui: ${error.message}`; return; } if (label !== undefined) snapshot.label = label; snapshot.saldoPool = payload.saldo_pool; snapshot.salaryPercent = payload.salary_percent; snapshot.bonusPercent = payload.bonus_percent; snapshot.salaryPool = amount('salaryPool'); snapshot.bonusPool = amount('bonusPool'); snapshot.hours = payload.hours_data; snapshot.paid = payload.paid_data; snapshot.weight = payload.weight_data; snapshot.adjustment = payload.adjustment_data; snapshot.staffData = payload.staff_data; snapshot.staffCount = payload.staff_count; snapshot.total = payload.total; localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory)); renderHistory(); closeEditHistory(); }
+    function currentSnapshotPayload(label) {
+      const rows = currentRows();
+      const percentages = normalizePercentages();
+      return {
+        ...(label === undefined ? {} : { label }),
+        saldo_pool: amount('saldoPool'),
+        salary_percent: percentages.salaryPercent,
+        bonus_percent: percentages.bonusPercent,
+        hours_data: { ...hoursData },
+        paid_data: { ...paidData },
+        weight_data: { ...weightData },
+        adjustment_data: { ...adjustmentData },
+        duty_hours_data: { ...dutyHoursData },
+        contribution_weights: currentContributionWeightSettings(),
+        period_date: periodDateInput.value || null,
+        staff_data: staffData.map(staff => ({ id: staff.id, name: staff.name, role: staff.role, status: staff.status })),
+        staff_count: rows.length,
+        total: displayedMoneyAmount('grandTotal')
+      };
+    }
+    async function updateHistorySnapshot(id, label) {
+      const snapshot = salaryHistory.find(item => String(item.id) === String(id));
+      if (!snapshot) return;
+      const payload = currentSnapshotPayload(label);
+      let usedLegacyPayload = false;
+      let result = await supabaseClient.from(historyTable).update(payload).eq('id', id);
+      if (result.error && isMissingContributionSchema(result.error)) {
+        onlineContributionSchemaAvailable = false;
+        usedLegacyPayload = true;
+        const basePayload = { ...payload };
+        delete basePayload.duty_hours_data;
+        delete basePayload.contribution_weights;
+        delete basePayload.period_date;
+        result = await supabaseClient.from(historyTable).update(basePayload).eq('id', id);
+      }
+      const { error } = result;
+      if (error) {
+        console.warn('Snapshot riwayat gagal diperbarui:', error.message);
+        document.getElementById('loadState').textContent = `Snapshot gagal diperbarui: ${error.message}`;
+        return;
+      }
+      if (label !== undefined) snapshot.label = label;
+      snapshot.saldoPool = payload.saldo_pool;
+      snapshot.salaryPercent = payload.salary_percent;
+      snapshot.bonusPercent = payload.bonus_percent;
+      snapshot.salaryPool = amount('salaryPool');
+      snapshot.bonusPool = amount('bonusPool');
+      snapshot.hours = payload.hours_data;
+      snapshot.paid = payload.paid_data;
+      snapshot.weight = payload.weight_data;
+      snapshot.adjustment = payload.adjustment_data;
+      snapshot.dutyHours = payload.duty_hours_data;
+      snapshot.contributionWeights = payload.contribution_weights;
+      snapshot.periodDate = payload.period_date;
+      snapshot.staffData = payload.staff_data;
+      snapshot.staffCount = payload.staff_count;
+      snapshot.total = payload.total;
+      localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory));
+      renderHistory();
+      closeEditHistory();
+      if (!usedLegacyPayload) onlineContributionSchemaAvailable = true;
+      if (!onlineContributionSchemaAvailable) {
+        document.getElementById('loadState').textContent = 'Riwayat tersimpan online; duty dan rasio menunggu migrasi Supabase';
+      }
+    }
     function renderHistory() { const body = document.getElementById('historyBody'); const empty = document.getElementById('historyEmpty'); empty.classList.toggle('hidden', salaryHistory.length > 0); body.innerHTML = salaryHistory.map(item => `<tr><td class="px-4 py-3 font-semibold text-white">${escapeHtml(item.label)}</td><td class="px-4 py-3 text-slate-400">${formatHistoryDate(item.createdAt)}</td><td class="px-4 py-3 text-right text-blue-300">${money(item.salaryPool)}</td><td class="px-4 py-3 text-right text-amber-300">${money(historyBonusPool(item))}</td><td class="px-4 py-3 text-right font-bold text-emerald-300">${money(item.total)}</td><td class="px-4 py-3 text-center text-slate-300">${item.staffCount || 0}</td><td class="px-4 py-3 text-center whitespace-nowrap"><button type="button" data-history-action="edit" data-history-id="${escapeHtml(item.id)}" class="mr-3 text-amber-300 hover:text-amber-200" title="Edit judul atau perbarui snapshot" aria-label="Edit riwayat ${escapeHtml(item.label)}"><i class="fa-solid fa-pen"></i></button><button type="button" data-history-action="load" data-history-id="${escapeHtml(item.id)}" class="mr-3 text-cyan-300 hover:text-cyan-200" title="Muat riwayat"><i class="fa-solid fa-folder-open"></i></button><button type="button" data-history-action="delete" data-history-id="${escapeHtml(item.id)}" class="text-rose-400 hover:text-rose-300" title="Hapus riwayat"><i class="fa-solid fa-trash"></i></button></td></tr>`).join(''); }
     function weightOptions(staff) { const selectedWeight = Number(weightData[staff.id] ?? weights[staff.role] ?? 0); return [6, 5.5, 5, 4.5, 4, 3.5, 2.5, 2, 1].map(value => `<option value="${value}" ${value === selectedWeight ? 'selected' : ''}>${value}</option>`).join(''); }
-    function currentRows() { return staffData.map(staff => ({ ...staff, weight: Number(weightData[staff.id] ?? weights[staff.role] ?? 0), hours: hoursData[staff.id] || '15 Jam', paid: paidData[staff.id] === true })).filter(staff => staff.weight > 0).sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role) || a.name.localeCompare(b.name)); }
+    function currentRows() { return staffData.map(staff => { const dutyHours = Math.max(0, Number(dutyHoursData[staff.id]) || 0); return { ...staff, weight: Number(weightData[staff.id] ?? weights[staff.role] ?? 0), hours: dutyHours < 15 ? '< 15 Jam' : dutyHours < 20 ? '15 Jam' : '20 Jam', dutyHours, paid: paidData[staff.id] === true }; }).filter(staff => staff.weight > 0).sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role) || a.name.localeCompare(b.name)); }
     async function copySalaryRecipientNames() {
       const names = currentRows().filter(staff => staff.hours !== '< 15 Jam').map(staff => staff.name);
       const button = document.getElementById('btnCopySalaryRecipients');
@@ -338,27 +711,30 @@
       const eligibleRows = rows.filter(staff => staff.hours !== '< 15 Jam');
       const totalWeight = eligibleRows.reduce((sum, staff) => sum + staff.weight, 0);
       const bonusRows = eligibleRows.filter(staff => staff.hours === '20 Jam');
+      const salaryShares = contributionShares(eligibleRows);
+      const bonusShares = contributionShares(bonusRows);
       const originalSalaryPool = amount('salaryPool');
       const originalBonusPool = amount('bonusPool');
       const adjustmentNet = rows.reduce((sum, staff) => sum + getStaffAdjustment(staff.id), 0);
       const availablePool = amount('saldoPool') - adjustmentNet;
       const originalSaldo = amount('saldoPool');
-      const poolScale = originalSaldo > 0 ? availablePool / originalSaldo : 0;
+      const poolScale = originalSaldo > 0 ? Math.max(0, availablePool) / originalSaldo : 0;
       const salaryPool = Math.max(0, originalSalaryPool * poolScale);
       const bonusPool = Math.max(0, originalBonusPool * poolScale);
-      const bonusEach = bonusRows.length ? bonusPool / bonusRows.length : 0;
+      const bonusAverage = bonusRows.length ? bonusPool / bonusRows.length : 0;
       rows.forEach(staff => {
         const eligible = staff.hours !== '< 15 Jam';
-        staff.baseSalary = eligible && totalWeight ? salaryPool * staff.weight / totalWeight : 0;
-        staff.bonus = staff.hours === '20 Jam' ? bonusEach : 0;
+        staff.contributionShare = salaryShares.get(staff.id) || 0;
+        staff.baseSalary = eligible ? salaryPool * staff.contributionShare : 0;
+        staff.bonus = staff.hours === '20 Jam' ? bonusPool * (bonusShares.get(staff.id) || 0) : 0;
         staff.adjustment = getStaffAdjustment(staff.id);
-        staff.total = staff.baseSalary + staff.bonus + staff.adjustment;
+        staff.total = Math.max(0, staff.baseSalary + staff.bonus + staff.adjustment);
       });
       const allocatedSalary = rows.reduce((sum, staff) => sum + staff.baseSalary, 0);
       const allocatedBonus = rows.reduce((sum, staff) => sum + staff.bonus, 0);
       const adjustmentTotal = rows.reduce((sum, staff) => sum + staff.adjustment, 0);
       const paidCount = rows.filter(staff => staff.paid).length;
-      document.getElementById('bonusEach').textContent = money(bonusEach);
+      document.getElementById('bonusEach').textContent = money(bonusAverage);
       document.getElementById('activeCount').textContent = rows.length;
       document.getElementById('salaryRecipientCount').textContent = eligibleRows.length;
       document.getElementById('weightTotal').textContent = totalWeight.toLocaleString('id-ID', { maximumFractionDigits: 1 });
@@ -372,11 +748,30 @@
           : '';
       document.getElementById('tableNote').textContent = `${eligibleRows.length} dari ${rows.length} staff menerima gaji | ${bonusRows.length} penerima bonus | ${paidCount} sudah dibayar${transferLabel}`;
       document.getElementById('salarySearchStatus').textContent = salaryNameSearch ? `${visibleRows.length} dari ${rows.length} staff cocok dengan pencarian.` : `${rows.length} staff ditampilkan.`;
-      document.getElementById('salaryBody').innerHTML = visibleRows.length ? visibleRows.map(({ staff, index }) => `<tr class="${staff.hours === '< 15 Jam' ? 'opacity-60' : ''}"><td class="px-4 py-3 text-slate-500">${index + 1}</td><td class="px-4 py-3 font-semibold text-white">${escapeHtml(staff.name)}</td><td class="px-4 py-3 text-cyan-200">${escapeHtml(staff.role)}</td><td class="px-4 py-3 text-center"><select data-staff-id="${escapeHtml(staff.id)}" class="weight-select rounded-lg border border-cyan-500/30 bg-slate-950 px-2 py-1.5 text-xs font-bold text-cyan-200" title="Ubah bobot">${weightOptions(staff)}</select></td><td class="px-4 py-3"><select data-staff-id="${escapeHtml(staff.id)}" class="hours-select rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200"><option ${staff.hours === '< 15 Jam' ? 'selected' : ''}>&lt; 15 Jam</option><option ${staff.hours === '15 Jam' ? 'selected' : ''}>15 Jam</option><option ${staff.hours === '20 Jam' ? 'selected' : ''}>20 Jam</option></select></td><td class="px-4 py-3 text-right text-blue-300">${money(staff.baseSalary)}</td><td class="px-4 py-3 text-right text-amber-300">${money(staff.bonus)}</td><td class="px-4 py-3 text-right"><input type="text" inputmode="decimal" value="${formatSignedDotNumber(staff.adjustment)}" data-staff-id="${escapeHtml(staff.id)}" data-adjustment="combined" class="adjustment-input rounded-lg px-2 py-1.5 text-xs text-fuchsia-200" title="Masukkan +500.000 untuk menambah atau -500.000 untuk mengurangi gaji dan bonus" /></td><td class="px-4 py-3 text-right font-bold text-emerald-300">${money(staff.total)}</td><td class="px-4 py-3 text-center"><select data-staff-id="${escapeHtml(staff.id)}" class="paid-select rounded-lg border ${staff.paid ? 'border-emerald-500/50 text-emerald-300' : 'border-slate-700 text-slate-400'} bg-slate-950 px-2 py-1.5 text-xs"><option value="false" ${!staff.paid ? 'selected' : ''}>Belum</option><option value="true" ${staff.paid ? 'selected' : ''}>Sudah</option></select></td></tr>`).join('') : `<tr><td colspan="10" class="px-4 py-12 text-center text-rose-300">${rows.length ? 'Nama staff tidak ditemukan.' : 'Data staff aktif tidak ditemukan.'}</td></tr>`;
-      document.getElementById('salaryFoot').innerHTML = rows.length ? `<tr class="bg-slate-950/70 font-bold"><td colspan="5" class="px-4 py-4 text-right text-amber-200">TOTAL</td><td class="px-4 py-4 text-right text-blue-300">${money(allocatedSalary)}</td><td class="px-4 py-4 text-right text-amber-300">${money(allocatedBonus)}</td><td class="px-4 py-4 text-right text-fuchsia-300">${money(adjustmentTotal)}</td><td class="px-4 py-4 text-right text-emerald-300">${money(allocatedSalary + allocatedBonus + adjustmentTotal)}</td><td class="px-4 py-4 text-center text-slate-400">${paidCount}/${rows.length}</td></tr>` : '';
-      document.querySelectorAll('.hours-select').forEach(select => select.addEventListener('change', event => { hoursData[event.target.dataset.staffId] = event.target.value; localStorage.setItem(storageKey, JSON.stringify(hoursData)); calculate(); scheduleOnlineSave(); }));
+      document.getElementById('salaryBody').innerHTML = visibleRows.length ? visibleRows.map(({ staff, index }) => `
+        <tr class="${staff.hours === '< 15 Jam' ? 'opacity-60' : ''}">
+          <td data-label="No" class="px-4 py-3 text-slate-500">${index + 1}</td>
+          <td data-label="Nama" class="px-4 py-3 font-semibold text-white">${escapeHtml(staff.name)}</td>
+          <td data-label="Jabatan" class="px-4 py-3 text-cyan-200">${escapeHtml(staff.role)}</td>
+          <td data-label="Bobot Jabatan" class="px-4 py-3 text-center"><select data-staff-id="${escapeHtml(staff.id)}" class="weight-select rounded-lg border border-cyan-500/30 bg-slate-950 px-2 py-1.5 text-xs font-bold text-cyan-200" title="Ubah bobot jabatan">${weightOptions(staff)}</select></td>
+          <td data-label="Jam Duty / Kelayakan" class="px-4 py-3 text-right"><div class="flex flex-col items-end gap-1"><input type="number" min="0" step="0.25" value="${staff.dutyHours || ''}" data-staff-id="${escapeHtml(staff.id)}" class="duty-hours-input w-20 rounded-lg border border-violet-500/30 bg-slate-950 px-2 py-1.5 text-right text-xs text-violet-200" title="Masukkan total jam duty; minimal 15 jam untuk gaji dan 20 jam untuk bonus" /><span class="text-[10px] ${staff.hours === '< 15 Jam' ? 'text-rose-300' : staff.hours === '20 Jam' ? 'text-emerald-300' : 'text-cyan-300'}">${staff.hours === '< 15 Jam' ? 'Belum memenuhi' : staff.hours === '20 Jam' ? 'Gaji + bonus' : 'Memenuhi gaji'}</span></div></td>
+          <td data-label="Porsi Kontribusi" class="px-4 py-3 text-right font-semibold text-violet-200">${(staff.contributionShare * 100).toFixed(1)}%</td>
+          <td data-label="Gaji Dasar" class="px-4 py-3 text-right text-blue-300">${money(staff.baseSalary)}</td>
+          <td data-label="Bonus" class="px-4 py-3 text-right text-amber-300">${money(staff.bonus)}</td>
+          <td data-label="Penyesuaian Gaji & Bonus" class="px-4 py-3 text-right"><input type="text" inputmode="decimal" value="${formatSignedDotNumber(staff.adjustment)}" data-staff-id="${escapeHtml(staff.id)}" data-adjustment="combined" class="adjustment-input rounded-lg px-2 py-1.5 text-xs text-fuchsia-200" title="Masukkan +500.000 untuk menambah atau -500.000 untuk mengurangi gaji dan bonus" /></td>
+          <td data-label="Total Diterima" class="px-4 py-3 text-right font-bold text-emerald-300">${money(staff.total)}</td>
+          <td data-label="Gaji Diberikan" class="px-4 py-3 text-center"><select data-staff-id="${escapeHtml(staff.id)}" class="paid-select rounded-lg border ${staff.paid ? 'border-emerald-500/50 text-emerald-300' : 'border-slate-700 text-slate-400'} bg-slate-950 px-2 py-1.5 text-xs"><option value="false" ${!staff.paid ? 'selected' : ''}>Belum</option><option value="true" ${staff.paid ? 'selected' : ''}>Sudah</option></select></td>
+        </tr>`).join('') : `<tr><td colspan="11" class="px-4 py-12 text-center text-rose-300">${rows.length ? 'Nama staff tidak ditemukan.' : 'Data staff aktif tidak ditemukan.'}</td></tr>`;
+      document.getElementById('salaryFoot').innerHTML = rows.length ? `<tr class="bg-slate-950/70 font-bold"><td data-label="Ringkasan" colspan="6" class="px-4 py-4 text-right text-amber-200">TOTAL</td><td data-label="Total Gaji Dasar" class="px-4 py-4 text-right text-blue-300">${money(allocatedSalary)}</td><td data-label="Total Bonus" class="px-4 py-4 text-right text-amber-300">${money(allocatedBonus)}</td><td data-label="Total Penyesuaian" class="px-4 py-4 text-right text-fuchsia-300">${money(adjustmentTotal)}</td><td data-label="Total Dibagikan" class="px-4 py-4 text-right text-emerald-300">${money(allocatedSalary + allocatedBonus + adjustmentTotal)}</td><td data-label="Gaji Diberikan" class="px-4 py-4 text-center text-slate-400">${paidCount}/${rows.length}</td></tr>` : '';
       document.querySelectorAll('.paid-select').forEach(select => select.addEventListener('change', event => { paidData[event.target.dataset.staffId] = event.target.value === 'true'; localStorage.setItem(paidStorageKey, JSON.stringify(paidData)); calculate(); scheduleOnlineSave(); }));
       document.querySelectorAll('.weight-select').forEach(select => select.addEventListener('change', event => { weightData[event.target.dataset.staffId] = Number(event.target.value); localStorage.setItem(weightStorageKey, JSON.stringify(weightData)); calculate(); scheduleOnlineSave(); }));
+      document.querySelectorAll('.duty-hours-input').forEach(input => input.addEventListener('change', event => {
+        const staffId = event.target.dataset.staffId;
+        dutyHoursData[staffId] = Math.max(0, Number(event.target.value) || 0);
+        savePeriodContributionData(dutyHoursStorageKey, dutyHoursData);
+        calculate();
+        scheduleOnlineSave();
+      }));
       document.querySelectorAll('.adjustment-input').forEach(input => input.addEventListener('change', event => {
         const raw = event.target.value.trim();
         const negative = raw.startsWith('-');
@@ -392,8 +787,11 @@
       document.querySelectorAll('.adjustment-input').forEach(input => input.addEventListener('keydown', event => {
         if (event.key === 'Enter') event.currentTarget.blur();
       }));
+      document.querySelectorAll('.duty-hours-input').forEach(input => input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') event.currentTarget.blur();
+      }));
     }
-    async function loadStaff() { const { data, error } = await supabaseClient.from('staff').select('id,name,role,status').order('created_at', { ascending: true }); if (error) { document.getElementById('loadState').textContent = 'Gagal memuat data staff'; document.getElementById('salaryBody').innerHTML = `<tr><td colspan="10" class="px-4 py-12 text-center text-rose-300">${escapeHtml(error.message)}</td></tr>`; return; } latestStaffData = (data || []).filter(staff => activeStatuses.includes(staff.status)); }
+    async function loadStaff() { const { data, error } = await supabaseClient.from('staff').select('id,name,role,status').order('created_at', { ascending: true }); if (error) { document.getElementById('loadState').textContent = 'Gagal memuat data staff'; document.getElementById('salaryBody').innerHTML = `<tr><td colspan="11" class="px-4 py-12 text-center text-rose-300">${escapeHtml(error.message)}</td></tr>`; return; } latestStaffData = (data || []).filter(staff => activeStatuses.includes(staff.status)); }
     async function importFinancialSummary() {
       const date = periodDateInput.value;
       const button = document.getElementById('btnLoadFinancialSummary');
@@ -448,6 +846,7 @@
     document.getElementById('btnClearSalarySearch').addEventListener('click', () => { document.getElementById('salaryNameSearch').value = ''; salaryNameSearch = ''; calculate(); document.getElementById('salaryNameSearch').focus(); });
     document.getElementById('salaryNameSearch').addEventListener('input', event => { if (!event.target.value.trim() && salaryNameSearch) { salaryNameSearch = ''; calculate(); } });
     document.getElementById('btnResetHours').addEventListener('click', resetHours);
+    document.getElementById('btnResetContributions').addEventListener('click', resetContributions);
     document.getElementById('btnResetAdjustments').addEventListener('click', resetAdjustments);
     document.getElementById('btnResetPaid').addEventListener('click', resetPaidStatus);
     document.getElementById('btnCopySalaryRecipients').addEventListener('click', copySalaryRecipientNames);
@@ -466,13 +865,47 @@
     document.getElementById('btnAltConfirm').addEventListener('click', acceptAltConfirmModal);
     document.getElementById('confirmModal').addEventListener('click', event => { if (event.target.id === 'confirmModal') closeConfirmModal(); });
     document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeConfirmModal(); closeEditHistory(); } });
+    const savedContributionWeights = JSON.parse(localStorage.getItem(contributionWeightsStorageKey) || 'null');
+    if (savedContributionWeights) applyContributionWeights(savedContributionWeights);
+    document.querySelectorAll('.contribution-weight-input').forEach(input => input.addEventListener('change', () => {
+      localStorage.setItem(contributionWeightsStorageKey, JSON.stringify({
+        role: document.getElementById('roleContributionWeight').value,
+        duty: document.getElementById('dutyContributionWeight').value
+      }));
+      calculate();
+      scheduleOnlineSave();
+    }));
     const periodDateInput = document.getElementById('periodDate');
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     periodDateInput.value = localStorage.getItem(periodDateStorageKey) || today;
-    periodDateInput.addEventListener('change', () => { localStorage.setItem(periodDateStorageKey, periodDateInput.value); scheduleFinancialSync(); });
+    dutyHoursData = readPeriodContributionData(dutyHoursStorageKey);
+    periodDateInput.addEventListener('change', () => { localStorage.setItem(periodDateStorageKey, periodDateInput.value); dutyHoursData = readPeriodContributionData(dutyHoursStorageKey); calculate(); scheduleOnlineSave(); scheduleFinancialSync(); });
     document.getElementById('btnOpenPeriodPicker').addEventListener('click', () => { if (typeof periodDateInput.showPicker === 'function') periodDateInput.showPicker(); else { periodDateInput.focus(); periodDateInput.click(); } });
-    document.getElementById('btnExport').addEventListener('click', () => { const rows = currentRows(); const eligibleRows = rows.filter(staff => staff.hours !== '< 15 Jam'); const totalWeight = eligibleRows.reduce((sum, staff) => sum + staff.weight, 0); const bonusRows = eligibleRows.filter(staff => staff.hours === '20 Jam'); const adjustmentNet = rows.reduce((sum, staff) => sum + getStaffAdjustment(staff.id), 0); const originalSaldo = amount('saldoPool'); const poolScale = originalSaldo > 0 ? (originalSaldo - adjustmentNet) / originalSaldo : 0; const effectiveSalaryPool = amount('salaryPool') * poolScale; const effectiveBonusPool = amount('bonusPool') * poolScale; const bonusEach = bonusRows.length ? effectiveBonusPool / bonusRows.length : 0; const csvRows = [['No', 'Nama', 'Jabatan', 'Bobot', 'Jam Kerja', 'Gaji Dasar', 'Bonus', 'Penyesuaian Gaji & Bonus', 'Total Diterima', 'Gaji Diberikan'], ...rows.map((staff, index) => { const baseSalary = staff.hours !== '< 15 Jam' && totalWeight ? effectiveSalaryPool * staff.weight / totalWeight : 0; const bonus = staff.hours === '20 Jam' ? bonusEach : 0; const adjustment = getStaffAdjustment(staff.id); return [index + 1, staff.name, staff.role, staff.weight, staff.hours, Math.round(baseSalary), Math.round(bonus), Math.round(adjustment), Math.round(baseSalary + bonus + adjustment), staff.paid ? 'Sudah' : 'Belum']; })]; const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csvRows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })); link.download = 'pembagian-gaji-969-resto.csv'; link.click(); URL.revokeObjectURL(link.href); });
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const rows = currentRows();
+      const eligibleRows = rows.filter(staff => staff.hours !== '< 15 Jam');
+      const bonusRows = eligibleRows.filter(staff => staff.hours === '20 Jam');
+      const salaryShares = contributionShares(eligibleRows);
+      const bonusShares = contributionShares(bonusRows);
+      const adjustmentNet = rows.reduce((sum, staff) => sum + getStaffAdjustment(staff.id), 0);
+      const originalSaldo = amount('saldoPool');
+      const poolScale = originalSaldo > 0 ? Math.max(0, (originalSaldo - adjustmentNet) / originalSaldo) : 0;
+      const effectiveSalaryPool = amount('salaryPool') * poolScale;
+      const effectiveBonusPool = amount('bonusPool') * poolScale;
+      const csvRows = [['No', 'Nama', 'Jabatan', 'Bobot Jabatan', 'Syarat Jam', 'Jam Duty', 'Porsi Kontribusi', 'Gaji Dasar', 'Bonus', 'Penyesuaian Gaji & Bonus', 'Total Diterima', 'Gaji Diberikan'], ...rows.map((staff, index) => {
+        const share = salaryShares.get(staff.id) || 0;
+        const baseSalary = staff.hours !== '< 15 Jam' ? effectiveSalaryPool * share : 0;
+        const bonus = staff.hours === '20 Jam' ? effectiveBonusPool * (bonusShares.get(staff.id) || 0) : 0;
+        const adjustment = getStaffAdjustment(staff.id);
+        return [index + 1, staff.name, staff.role, staff.weight, staff.hours, staff.dutyHours, `${(share * 100).toFixed(1)}%`, Math.round(baseSalary), Math.round(bonus), Math.round(adjustment), Math.round(Math.max(0, baseSalary + bonus + adjustment)), staff.paid ? 'Sudah' : 'Belum'];
+      })];
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([csvRows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' }));
+      link.download = 'pembagian-gaji-969-resto.csv';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    });
     const cachedSaldo = localStorage.getItem(saldoStorageKey);
     if (cachedSaldo !== null) document.getElementById('saldoPool').value = Number(cachedSaldo).toLocaleString('id-ID');
     syncPoolsFromSaldo();
