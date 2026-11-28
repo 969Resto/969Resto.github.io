@@ -12,6 +12,22 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--ink
 .period-date-picker-button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: 0 0 2.5rem; border: 1px solid rgba(34, 211, 238, 0.8); border-radius: 0.75rem; background: rgba(34, 211, 238, 0.2); color: #67e8f9; font-size: 1rem; transition: background-color 150ms ease, box-shadow 150ms ease; }
 .period-date-picker-button:hover { background: rgba(34, 211, 238, 0.34); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14); }
 .salary-table { background: rgba(13, 15, 16, 0.3); }
+.salary-detail-table { table-layout: fixed; }
+.salary-detail-table th, .salary-detail-table td { padding: 0.45rem 0.35rem; vertical-align: middle; overflow-wrap: anywhere; }
+.salary-detail-table th { font-size: 0.58rem; line-height: 1.35; letter-spacing: 0.06em; }
+.salary-detail-table th:nth-child(1) { width: 4%; }
+.salary-detail-table th:nth-child(2) { width: 12%; }
+.salary-detail-table th:nth-child(3) { width: 10%; }
+.salary-detail-table th:nth-child(4) { width: 6%; }
+.salary-detail-table th:nth-child(5) { width: 11%; }
+.salary-detail-table th:nth-child(6) { width: 8%; }
+.salary-detail-table th:nth-child(7) { width: 9%; }
+.salary-detail-table th:nth-child(8) { width: 8%; }
+.salary-detail-table th:nth-child(9) { width: 13%; }
+.salary-detail-table th:nth-child(10) { width: 11%; }
+.salary-detail-table th:nth-child(11) { width: 8%; }
+.salary-detail-table .adjustment-input { width: 100%; max-width: 7.25rem; box-sizing: border-box; }
+.salary-detail-table .paid-select, .salary-detail-table .weight-select { max-width: 100%; }
 .salary-table th { background: rgba(58, 45, 39, 0.95); color: var(--cream); letter-spacing: 0.12em; }
 .salary-table tbody tr { transition: background-color 160ms ease, box-shadow 160ms ease; }
 .salary-table tbody tr:hover { background: rgba(244, 145, 105, 0.1); box-shadow: inset 3px 0 0 var(--coral); }
@@ -29,3 +45,21 @@ footer { border-color: rgba(244, 145, 105, 0.18) !important; }
 ::selection { background: rgba(244, 145, 105, 0.3); color: #ffffff; }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: rgba(244, 145, 105, 0.46); border-radius: 4px; }
+
+@media (max-width: 1023px) {
+  .salary-detail-table, .salary-detail-table tbody, .salary-detail-table tfoot { display: block; width: 100%; }
+  .salary-detail-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .salary-detail-table tbody { display: grid; box-sizing: border-box; gap: 0.75rem; padding: 0.65rem; }
+  .salary-detail-table tbody tr, .salary-detail-table tfoot tr { display: grid; box-sizing: border-box; width: 100%; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .salary-detail-table tbody tr { padding: 0.65rem; border: 1px solid rgba(244, 145, 105, 0.24); border-radius: 0.85rem; background: rgba(13, 15, 16, 0.48); }
+  .salary-detail-table tbody td, .salary-detail-table tfoot td { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 0.6rem !important; border: 1px solid rgba(255, 205, 154, 0.12); border-radius: 0.6rem; background: rgba(255, 255, 255, 0.025); text-align: left !important; overflow-wrap: anywhere; }
+  .salary-detail-table tbody td::before, .salary-detail-table tfoot td::before { content: attr(data-label); color: #a8a29e; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.06em; line-height: 1.35; text-transform: uppercase; }
+  .salary-detail-table tbody td[colspan] { display: block; grid-column: 1 / -1; }
+  .salary-detail-table tbody td[colspan]::before { content: none; }
+  .salary-detail-table tbody td[data-label="Jam Duty / Kelayakan"] .flex { align-items: flex-start; }
+  .salary-detail-table .adjustment-input { width: 100%; max-width: none; }
+  .salary-detail-table .paid-select, .salary-detail-table .weight-select { width: 100%; }
+  .salary-detail-table tfoot { box-sizing: border-box; padding: 0 0.65rem 0.65rem; }
+  .salary-detail-table tfoot tr { padding: 0.65rem; border: 1px solid rgba(244, 145, 105, 0.3); border-radius: 0.85rem; background: rgba(13, 15, 16, 0.7); }
+  .salary-detail-table tfoot td[colspan] { grid-column: 1 / -1; }
+}
