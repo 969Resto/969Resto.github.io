@@ -642,7 +642,7 @@
         year: 'numeric'
       }).format(new Date(`${periodDate}T12:00:00`));
       const content = [
-        '# ðŸ“¢ PENGUMUMAN PEMBAGIAN GAJI',
+        '# 📢 PENGUMUMAN PEMBAGIAN GAJI',
         `**Periode:** ${formattedDate}`,
         '> Kepada seluruh staf yang tertera di bawah ini, silakan temui salah satu petinggi atas nama:',
         `> **${sultanName}**`,
@@ -650,7 +650,7 @@
         ...recipients.map(staff => `- ${staff.name}`),
         '',
         '---',
-        '> ðŸ’¡ *Bagi rekan-rekan yang namanya belum tercantum, tetap semangat! Tingkatkan terus jam operasional dan kontribusi duty kalian di periode berikutnya.*',
+        '> 💡 *Bagi rekan-rekan yang namanya belum tercantum, tetap semangat! Tingkatkan terus jam operasional dan kontribusi duty kalian di periode berikutnya.*',
         '',
         `||<@&${SALARY_ANNOUNCEMENT_ROLE_IDS[0]}>|| ||<@&${SALARY_ANNOUNCEMENT_ROLE_IDS[1]}>||`
       ].join('\n');
