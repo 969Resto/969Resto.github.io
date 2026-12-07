@@ -15,9 +15,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome 6 CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <!-- html2canvas for 3x export -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
   <link rel="stylesheet" href="invoice.css" />
 </head>
 <body class="p-2 sm:p-4 md:p-6 lg:p-8 flex flex-col justify-between">
@@ -421,35 +418,40 @@
       { id: 2, desc: 'Paket Kemasan Regular', qty: 50, price: 30000 }
     ];
 
-    // Simpan Base64 Data URL dari logo untuk mencegah blokir Tainted Canvas
+    // Keep uploaded logos available to the canvas renderer without cross-origin access.
     let logoBase64Safe = null;
+    let html2CanvasLoadPromise = null;
 
     function formatSMS(val) {
       const num = Math.max(0, Number(val) || 0);
       return 'SM$ ' + Math.round(num).toLocaleString('id-ID');
     }
 
-    // Mengubah logo.png menjadi Data URL internal yang aman dari error CORS / Tainted Canvas
-    function preloadLogoSafe() {
-      const img = document.getElementById('permanent-logo-img');
-      if (!img) return;
+    function loadHtml2Canvas() {
+      if (typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
+      if (html2CanvasLoadPromise) return html2CanvasLoadPromise;
 
-      // Coba preload lewat fetch jika berjalan di server/localhost
-      fetch('logo.png')
-        .then(res => res.blob())
-        .then(blob => {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            logoBase64Safe = reader.result;
-            img.src = logoBase64Safe;
-          };
-          reader.readAsDataURL(blob);
-        })
-        .catch(() => {
-          // Jika dibuka langsung via file:/// maka browser mungkin memblokir fetch,
-          // biarkan file logo.png diakses langsung oleh img
-          img.src = 'logo.png';
-        });
+      html2CanvasLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+        script.onload = () => {
+          if (typeof window.html2canvas !== 'function') {
+            html2CanvasLoadPromise = null;
+            script.remove();
+            reject(new Error('Mesin ekspor gambar tidak dapat dimuat.'));
+            return;
+          }
+          resolve(window.html2canvas);
+        };
+        script.onerror = () => {
+          html2CanvasLoadPromise = null;
+          script.remove();
+          reject(new Error('Gagal memuat mesin ekspor gambar. Periksa koneksi lalu coba lagi.'));
+        };
+        document.head.appendChild(script);
+      });
+
+      return html2CanvasLoadPromise;
     }
 
     function switchMobileTab(tab) {
@@ -864,7 +866,8 @@
         const filename = `Invoice-969Resto-${invNo}.${format}`;
 
         // Konfigurasi html2canvas tanpa allowTaint (untuk mencegah error export)
-        const canvas = await html2canvas(clone, {
+        const renderInvoice = await loadHtml2Canvas();
+        const canvas = await renderInvoice(clone, {
           scale: 3,
           useCORS: true,
           backgroundColor: null,
@@ -938,7 +941,6 @@
     }
 
     window.onload = function() {
-      preloadLogoSafe();
       randomizeInvoiceNo(false);
       syncLiveText();
       buildTableRows();
