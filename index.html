@@ -114,9 +114,6 @@
     const HEARTBEAT_TABLE = "heartbeat";
     const NHOST_AUTH_HEALTH_URL = "https://xqjnbwhipztjcbcnmzam.auth.ap-southeast-1.nhost.run/v1/healthz";
 
-    fetch(NHOST_AUTH_HEALTH_URL, { mode: "no-cors", cache: "no-store" })
-      .catch(error => console.warn("Nhost auth warm-up failed:", error));
-
     async function keepProjectWarm() {
       try {
         const url = `${SUPABASE_URL}/rest/v1/${HEARTBEAT_TABLE}?select=id&limit=1`;
@@ -140,10 +137,13 @@
       }
     }
 
-    keepProjectWarm();
-
     const HEARTBEAT_INTERVAL = 3 * 24 * 60 * 60 * 1000;
     setInterval(keepProjectWarm, HEARTBEAT_INTERVAL);
+    window.addEventListener("load", () => {
+      fetch(NHOST_AUTH_HEALTH_URL, { mode: "no-cors", cache: "no-store" })
+        .catch(error => console.warn("Nhost auth warm-up failed:", error));
+      keepProjectWarm();
+    }, { once: true });
   </script>
 
 </body>
