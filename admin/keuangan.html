@@ -599,9 +599,16 @@ Catatan tambahan: ${catatan}`;
       const btn = document.getElementById('btnSendDiscord');
       const originalLabel = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
-
       try {
+        const confirmed = await showAppPopup({
+          title: 'Kirim Laporan ke Discord',
+          message: `Kirim laporan yang tampil di pratinjau${selectedDiscordPhotos.length ? ` beserta ${selectedDiscordPhotos.length} foto` : ''} ke Discord?`,
+          icon: 'fa-brands fa-discord',
+          confirmText: 'Kirim ke Discord',
+          showCancel: true
+        });
+        if (!confirmed) return;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
         const payload = {
           username: '969 Resto',
           content: document.getElementById('discordMessage').textContent
@@ -612,13 +619,12 @@ Catatan tambahan: ${catatan}`;
         }
 
         await sendDiscordMessage(payload);
-        btn.innerHTML = '<i class="fa-solid fa-check"></i> Terkirim';
-        setTimeout(() => { btn.innerHTML = originalLabel; }, 2500);
+        await showAppPopup({ title: 'Laporan Terkirim', message: 'Laporan berhasil dikirim ke Discord.', icon: 'fa-circle-check' });
       } catch (error) {
-        showAppPopup({ title: 'Gagal Mengirim ke Discord', message: error.message, icon: 'fa-circle-exclamation' });
-        btn.innerHTML = originalLabel;
+        await showAppPopup({ title: 'Gagal Mengirim ke Discord', message: error.message, icon: 'fa-circle-exclamation' });
       } finally {
         btn.disabled = false;
+        btn.innerHTML = originalLabel;
       }
     });
 
@@ -699,10 +705,10 @@ Catatan tambahan: ${catatan}`;
                 <span class="break-words">${item.periode || '-'}</span>
               </button>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="resendHistory('${item.id}')" class="rounded-lg border border-emerald-500/30 px-3 py-2 text-emerald-300 transition hover:bg-emerald-950/50" aria-label="Kirim ulang ${item.periode || 'riwayat'} ke Discord">
+                <button type="button" onclick="resendHistory('${item.id}', this)" class="rounded-lg border border-emerald-500/30 px-3 py-2 text-emerald-300 transition hover:bg-emerald-950/50" aria-label="Kirim ulang ${item.periode || 'riwayat'} ke Discord">
                   <i class="fa-brands fa-discord mr-1"></i><span class="text-xs">Kirim Ulang</span>
                 </button>
-                <button type="button" onclick="deleteHistory('${item.id}')" class="rounded-lg border border-rose-500/30 px-3 py-2 text-rose-300 transition hover:bg-rose-950/50" aria-label="Hapus ${item.periode || 'riwayat'}">
+                <button type="button" onclick="deleteHistory('${item.id}', this)" class="rounded-lg border border-rose-500/30 px-3 py-2 text-rose-300 transition hover:bg-rose-950/50" aria-label="Hapus ${item.periode || 'riwayat'}">
                   <i class="fa-solid fa-trash-can mr-1"></i><span class="text-xs">Hapus</span>
                 </button>
               </div>
@@ -818,11 +824,16 @@ Catatan tambahan: ${catatan}`;
       });
     }
 
-    window.resendHistory = async function(id) {
+    window.resendHistory = async function(id, button) {
       const item = historyData.find(historyItem => String(historyItem.id) === String(id));
       if (!item) return;
       if (!(await showAppPopup({ title: 'Kirim Ulang Riwayat', message: 'Kirim ulang riwayat ini ke Discord?', icon: 'fa-brands fa-discord', confirmText: 'Kirim Ulang', showCancel: true }))) return;
 
+      const originalLabel = button?.innerHTML;
+      if (button) {
+        button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i><span class="text-xs">Mengirim...</span>';
+      }
       try {
         const payload = {
           username: '969 Resto',
@@ -834,82 +845,133 @@ Catatan tambahan: ${catatan}`;
         }
 
         await sendDiscordMessage(payload);
-        showAppPopup({ title: 'Riwayat Terkirim', message: 'Riwayat berhasil dikirim ulang ke Discord.', icon: 'fa-circle-check' });
+        await showAppPopup({ title: 'Riwayat Terkirim', message: 'Riwayat berhasil dikirim ulang ke Discord.', icon: 'fa-circle-check' });
       } catch (error) {
-        showAppPopup({ title: 'Gagal Mengirim Ulang', message: error.message, icon: 'fa-circle-exclamation' });
+        await showAppPopup({ title: 'Gagal Mengirim Ulang', message: error.message, icon: 'fa-circle-exclamation' });
+      } finally {
+        if (button?.isConnected) {
+          button.disabled = false;
+          button.innerHTML = originalLabel;
+        }
       }
     };
 
     document.getElementById('btnSaveHistory').addEventListener('click', async () => {
-      const d = calculateValues();
-      let photoData;
+      const button = document.getElementById('btnSaveHistory');
+      const originalLabel = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menyimpan...</span>';
+      let saveCompleted = false;
       try {
-        photoData = await uploadSelectedPhoto();
-      } catch (error) {
-        showAppPopup({ title: 'Gagal Menyimpan Foto', message: error.message, icon: 'fa-circle-exclamation' });
-        return;
-      }
-
-      try {
+        const d = calculateValues();
+        const photoData = await uploadSelectedPhoto();
         await sendDiscordMessage({
           action: 'save_history',
           record: {
-        periode: d.periode,
-        saldo: d.saldo,
-        saldo_pembagian: d.saldoPembagian,
-        modal: d.modal,
-        reimburse: d.reimburse,
-        ditarik: d.ditarik,
-        kerjasama: d.kerjasama,
-        setoran: d.setoran,
-        gaji_pokok: d.gajiPokok,
-        total_gaji: d.totalGaji,
-        catatan: d.catatan,
-        nama_perangkum: d.namaPerangkum,
-        foto_urls: photoData.fotoUrls,
-        foto_paths: photoData.fotoPaths
+            periode: d.periode,
+            saldo: d.saldo,
+            saldo_pembagian: d.saldoPembagian,
+            modal: d.modal,
+            reimburse: d.reimburse,
+            ditarik: d.ditarik,
+            kerjasama: d.kerjasama,
+            setoran: d.setoran,
+            gaji_pokok: d.gajiPokok,
+            total_gaji: d.totalGaji,
+            catatan: d.catatan,
+            nama_perangkum: d.namaPerangkum,
+            foto_urls: photoData.fotoUrls,
+            foto_paths: photoData.fotoPaths
           }
         });
+        saveCompleted = true;
+        const historyLoaded = await loadHistory();
+        await showAppPopup({
+          title: 'Data Tersimpan',
+          message: historyLoaded
+            ? 'Data rekapitulasi berhasil disimpan ke riwayat online.'
+            : 'Data berhasil disimpan, tetapi riwayat gagal dimuat ulang. Muat ulang halaman untuk memperbarui daftar.',
+          icon: 'fa-circle-check'
+        });
       } catch (error) {
-        showAppPopup({ title: 'Gagal Menyimpan Data', message: error.message, icon: 'fa-circle-exclamation' });
-        return;
+        await showAppPopup({
+          title: saveCompleted ? 'Data Tersimpan' : 'Gagal Menyimpan Data',
+          message: saveCompleted
+            ? `Data berhasil disimpan, tetapi ada masalah saat memperbarui tampilan: ${error.message}`
+            : error.message,
+          icon: saveCompleted ? 'fa-circle-check' : 'fa-circle-exclamation'
+        });
+      } finally {
+        button.disabled = false;
+        button.innerHTML = originalLabel;
       }
-
-      await loadHistory();
-      showAppPopup({ title: 'Data Tersimpan', message: 'Data rekapitulasi berhasil disimpan ke riwayat online.', icon: 'fa-circle-check' });
     });
 
-    window.deleteHistory = async function(id) {
+    window.deleteHistory = async function(id, button) {
       if(await showAppPopup({ title: 'Hapus Riwayat', message: 'Hapus baris data riwayat ini?', icon: 'fa-trash', confirmText: 'Hapus', showCancel: true })) {
+        const originalLabel = button?.innerHTML;
+        if (button) {
+          button.disabled = true;
+          button.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i><span class="text-xs">Menghapus...</span>';
+        }
         try {
           await sendDiscordMessage({ action: 'delete_history', id });
-          await loadHistory();
+          const historyLoaded = await loadHistory();
+          await showAppPopup({
+            title: 'Riwayat Dihapus',
+            message: historyLoaded
+              ? 'Riwayat berhasil dihapus.'
+              : 'Riwayat berhasil dihapus, tetapi daftar gagal dimuat ulang. Muat ulang halaman untuk memperbaruinya.',
+            icon: 'fa-circle-check'
+          });
         } catch (error) {
-          showAppPopup({ title: 'Gagal Menghapus Data', message: error.message, icon: 'fa-circle-exclamation' });
+          await showAppPopup({ title: 'Gagal Menghapus Data', message: error.message, icon: 'fa-circle-exclamation' });
+        } finally {
+          if (button?.isConnected) {
+            button.disabled = false;
+            button.innerHTML = originalLabel;
+          }
         }
       }
     };
 
     document.getElementById('btnClearAll').addEventListener('click', async () => {
       if(await showAppPopup({ title: 'Hapus Semua Riwayat', message: 'Apakah Anda yakin ingin menghapus seluruh riwayat rekap keuangan? Tindakan ini tidak dapat dibatalkan.', icon: 'fa-trash', confirmText: 'Hapus Semua', showCancel: true })) {
+        const button = document.getElementById('btnClearAll');
+        const originalLabel = button.innerHTML;
+        button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menghapus...</span>';
         try {
           await sendDiscordMessage({ action: 'clear_history' });
-          await loadHistory();
+          const historyLoaded = await loadHistory();
+          await showAppPopup({
+            title: 'Riwayat Dihapus',
+            message: historyLoaded
+              ? 'Seluruh riwayat berhasil dihapus.'
+              : 'Seluruh riwayat berhasil dihapus, tetapi daftar gagal dimuat ulang. Muat ulang halaman untuk memperbaruinya.',
+            icon: 'fa-circle-check'
+          });
         } catch (error) {
-          showAppPopup({ title: 'Gagal Menghapus Riwayat', message: error.message, icon: 'fa-circle-exclamation' });
+          await showAppPopup({ title: 'Gagal Menghapus Riwayat', message: error.message, icon: 'fa-circle-exclamation' });
+        } finally {
+          button.disabled = false;
+          button.innerHTML = originalLabel;
         }
       }
     });
 
     async function loadHistory() {
       try {
+        document.getElementById('historyBody').textContent = 'Memuat riwayat...';
         renderHistory(await getStoredData());
+        return true;
       } catch (error) {
         const body = document.getElementById('historyBody');
         const message = document.createElement('p');
         message.className = 'py-8 text-center text-sm text-red-400';
         message.textContent = `Gagal memuat riwayat online: ${error.message}`;
         body.replaceChildren(message);
+        return false;
       }
     }
 

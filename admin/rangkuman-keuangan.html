@@ -346,18 +346,25 @@
     document.getElementById('summaryForm').addEventListener('submit', async event => {
       event.preventDefault();
       const button = document.getElementById('btnSave');
+      const originalLabel = button.innerHTML;
       const record = { ...readFormRecord(), id: document.getElementById('recordId').value || undefined };
       button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Menyimpan...';
       setStatus('Menyimpan rangkuman...');
       try {
         await requestFinance('save_financial_summary', { record });
         resetForm();
-        await loadHistory();
-        setStatus('Rangkuman berhasil disimpan online di Supabase.');
+        try {
+          await loadHistory();
+          setStatus('Rangkuman berhasil disimpan online di Supabase.');
+        } catch (error) {
+          setStatus(`Rangkuman berhasil disimpan, tetapi riwayat gagal dimuat ulang: ${error.message}`, true);
+        }
       } catch (error) {
         setStatus(error.message, true);
       } finally {
         button.disabled = false;
+        button.innerHTML = originalLabel;
       }
     });
 
@@ -369,12 +376,25 @@
       }
       const deleteButton = event.target.closest('[data-delete-id]');
       if (!deleteButton || !window.confirm('Hapus rangkuman keuangan ini? Tindakan ini tidak dapat dibatalkan.')) return;
+      const originalLabel = deleteButton.innerHTML;
+      deleteButton.disabled = true;
+      deleteButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i><span class="text-xs">Menghapus...</span>';
       try {
         await requestFinance('delete_financial_summary', { id: deleteButton.dataset.deleteId });
-        await loadHistory();
         setStatus('Rangkuman berhasil dihapus.');
+        try {
+          await loadHistory();
+          setStatus('Rangkuman berhasil dihapus.');
+        } catch (error) {
+          setStatus(`Rangkuman berhasil dihapus, tetapi riwayat gagal dimuat ulang: ${error.message}`, true);
+        }
       } catch (error) {
         setStatus(error.message, true);
+      } finally {
+        if (deleteButton.isConnected) {
+          deleteButton.disabled = false;
+          deleteButton.innerHTML = originalLabel;
+        }
       }
     });
 

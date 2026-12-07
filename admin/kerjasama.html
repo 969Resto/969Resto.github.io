@@ -384,7 +384,10 @@
         setPageStatus('Tanggal selesai harus sama dengan atau setelah tanggal mulai.', true);
         return;
       }
+      const originalLabel = button.innerHTML;
       button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menyimpan...</span>';
+      setPageStatus(record.id ? 'Memperbarui data kerjasama...' : 'Menyimpan data kerjasama...');
       try {
         await callAdminFunction({ action: 'save_partnership', record });
         setModal(false);
@@ -393,7 +396,10 @@
       } catch (error) {
         setPageStatus(error.message, true);
       } finally {
-        button.disabled = false;
+        if (button.isConnected) {
+          button.disabled = false;
+          button.innerHTML = originalLabel;
+        }
       }
     });
 
@@ -409,14 +415,21 @@
         confirmLabel: 'Hapus Data',
         danger: true
       })) {
+        const originalLabel = button.innerHTML;
         button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        setPageStatus(`Menghapus kerjasama ${item.partner_name}...`);
         try {
           await callAdminFunction({ action: 'delete_partnership', id: item.id });
           setPageStatus('Data kerjasama berhasil dihapus.');
           await loadPartnerships();
         } catch (error) {
           setPageStatus(error.message, true);
-          button.disabled = false;
+        } finally {
+          if (button.isConnected) {
+            button.disabled = false;
+            button.innerHTML = originalLabel;
+          }
         }
       }
       if (button.dataset.action === 'remind' && await showActionConfirm({
@@ -426,6 +439,7 @@
       })) {
         button.disabled = true;
         button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        setPageStatus(`Mengirim pengingat ${item.partner_name} ke Chat Resto...`);
         try {
           await callAdminFunction({ action: 'partnership_reminder', partnership: item });
           setPageStatus(`Pengingat ${item.partner_name} berhasil dikirim ke Chat Resto.`);

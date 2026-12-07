@@ -274,7 +274,7 @@
           <td class="px-5 py-4 font-mono text-amber-200">${staff.cid}</td>
           <td class="px-5 py-4 whitespace-nowrap">
             <button type="button" onclick="editStaff('${staff.id}')" class="mr-2 text-blue-300 hover:text-blue-200" title="Edit staff"><i class="fa-solid fa-pen"></i></button>
-            <button type="button" onclick="deleteStaff('${staff.id}')" class="text-rose-400 hover:text-rose-300" title="Hapus staff"><i class="fa-solid fa-trash"></i></button>
+            <button type="button" onclick="deleteStaff('${staff.id}', this)" class="text-rose-400 hover:text-rose-300" title="Hapus staff"><i class="fa-solid fa-trash"></i></button>
           </td>
         </tr>
       `).join('') : '<tr><td colspan="8" class="px-5 py-12 text-center text-slate-500">Data staff tidak ditemukan.</td></tr>';
@@ -337,16 +337,28 @@
       if (staff) openStaffModal(staff);
     };
 
-    window.deleteStaff = async function(id) {
+    window.deleteStaff = async function(id, button) {
       const staff = staffData.find(item => String(item.id) === String(id));
       if (!staff || !(await showAppPopup({ title: 'Hapus Staff', message: `Hapus data ${staff.name}? Tindakan ini tidak dapat dibatalkan.`, icon: 'fa-trash', confirmText: 'Hapus Staff', showCancel: true }))) return;
-      const { error } = await supabaseClient.from('staff').delete().eq('id', id);
-      if (error) {
-        showAppPopup({ title: 'Gagal Menghapus Staff', message: error.message, icon: 'fa-circle-exclamation' });
-        return;
+      const originalLabel = button?.innerHTML;
+      if (button) {
+        button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
       }
-      await setLastStaffUpdate();
-      await loadStaff();
+      try {
+        const { error } = await supabaseClient.from('staff').delete().eq('id', id);
+        if (error) throw error;
+        await setLastStaffUpdate();
+        await loadStaff();
+        await showAppPopup({ title: 'Staff Dihapus', message: `Data ${staff.name} berhasil dihapus.`, icon: 'fa-circle-check' });
+      } catch (error) {
+        await showAppPopup({ title: 'Gagal Menghapus Staff', message: error.message, icon: 'fa-circle-exclamation' });
+      } finally {
+        if (button?.isConnected) {
+          button.disabled = false;
+          button.innerHTML = originalLabel;
+        }
+      }
     };
 
     document.getElementById('btnAddStaff').addEventListener('click', () => openStaffModal());
@@ -358,6 +370,8 @@
 
     document.getElementById('staffForm').addEventListener('submit', async event => {
       event.preventDefault();
+      const saveButton = event.currentTarget.querySelector('button[type="submit"]');
+      const originalLabel = saveButton.innerHTML;
       const id = document.getElementById('staffId').value;
       const staff = {
         name: document.getElementById('staffName').value.trim(),
@@ -370,14 +384,25 @@
       const request = id
         ? supabaseClient.from('staff').update(staff).eq('id', id)
         : supabaseClient.from('staff').insert(staff);
-      const { error } = await request;
-      if (error) {
-        showAppPopup({ title: 'Gagal Menyimpan Staff', message: error.message, icon: 'fa-circle-exclamation' });
-        return;
+      saveButton.disabled = true;
+      saveButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Menyimpan...';
+      try {
+        const { error } = await request;
+        if (error) throw error;
+        await setLastStaffUpdate();
+        closeStaffModal();
+        await loadStaff();
+        await showAppPopup({
+          title: id ? 'Staff Diperbarui' : 'Staff Ditambahkan',
+          message: `Data ${staff.name} berhasil ${id ? 'diperbarui' : 'ditambahkan'}.`,
+          icon: 'fa-circle-check'
+        });
+      } catch (error) {
+        await showAppPopup({ title: 'Gagal Menyimpan Staff', message: error.message, icon: 'fa-circle-exclamation' });
+      } finally {
+        saveButton.disabled = false;
+        saveButton.innerHTML = originalLabel;
       }
-      await setLastStaffUpdate();
-      closeStaffModal();
-      await loadStaff();
     });
 
     function escapeCsv(value) { return `"${String(value).replace(/"/g, '""')}"`; }
