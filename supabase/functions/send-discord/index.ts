@@ -81,7 +81,7 @@ function jsonResponse(
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-function normalizePayload(value: unknown) {
+function normalizePayload(value: unknown): { payload: Record<string, unknown>; imageUrls: string[] } {
   if (!value || typeof value !== "object") {
     throw new Error("Payload laporan tidak valid.");
   }
@@ -96,6 +96,7 @@ function normalizePayload(value: unknown) {
     content: input.content,
     allowed_mentions: { parse: [] }
   };
+  let imageUrls: string[] = [];
 
   if (input.role_mentions !== undefined) {
     const roleMentions = input.role_mentions;
@@ -112,7 +113,7 @@ function normalizePayload(value: unknown) {
       throw new Error("Lampiran foto tidak valid.");
     }
 
-    payload.embeds = input.embeds.map((embed) => {
+    imageUrls = input.embeds.map((embed) => {
       const imageUrl = (embed as { image?: { url?: unknown } })?.image?.url;
       if (typeof imageUrl !== "string") throw new Error("URL foto tidak valid.");
 
@@ -131,11 +132,54 @@ function normalizePayload(value: unknown) {
         throw new Error("Foto harus berasal dari penyimpanan dokumen keuangan.");
       }
 
-      return { image: { url: parsedUrl.href } };
+      return parsedUrl.href;
     });
   }
 
-  return payload;
+  return { payload, imageUrls };
+}
+
+async function prepareWebhookBody(payload: Record<string, unknown>, imageUrls: string[]): Promise<BodyInit> {
+  if (!imageUrls.length) return JSON.stringify(payload);
+
+  const formData = new FormData();
+  const attachments: Array<{ id: number; filename: string }> = [];
+  const imageExtensions: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/gif": "gif",
+    "image/webp": "webp",
+    "image/avif": "avif"
+  };
+
+  for (const [index, imageUrl] of imageUrls.entries()) {
+    let response: Response;
+    try {
+      response = await fetch(imageUrl, { redirect: "error" });
+    } catch {
+      throw new Error(`Tidak dapat mengambil foto lampiran ${index + 1} dari penyimpanan.`);
+    }
+    if (!response.ok) throw new Error(`Foto lampiran ${index + 1} tidak dapat diakses.`);
+
+    const contentType = (response.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    const extension = imageExtensions[contentType];
+    if (!extension) throw new Error(`Format foto lampiran ${index + 1} tidak didukung.`);
+
+    const contentLength = Number(response.headers.get("Content-Length") || 0);
+    if (contentLength > 8 * 1024 * 1024) throw new Error(`Foto lampiran ${index + 1} melebihi batas 8 MB.`);
+    const image = await response.blob();
+    if (!image.size || image.size > 8 * 1024 * 1024) {
+      throw new Error(`Foto lampiran ${index + 1} tidak valid atau melebihi batas 8 MB.`);
+    }
+
+    const filename = `rangkuman-${index + 1}.${extension}`;
+    formData.append(`files[${index}]`, image, filename);
+    attachments.push({ id: index, filename });
+  }
+
+  payload.attachments = attachments;
+  formData.set("payload_json", JSON.stringify(payload));
+  return formData;
 }
 
 function normalizeHistoryRecord(value: unknown) {
@@ -857,9 +901,9 @@ serve(async (request) => {
       return jsonResponse({ error: message }, 500, origin);
     }
 
-    let payload: Record<string, unknown>;
+    let normalizedPayload: ReturnType<typeof normalizePayload>;
     try {
-      payload = normalizePayload(input);
+      normalizedPayload = normalizePayload(input);
     } catch (error) {
       const message = error instanceof SyntaxError
         ? "Format payload tidak valid."
@@ -869,14 +913,26 @@ serve(async (request) => {
       return jsonResponse({ error: message }, 400, origin);
     }
 
+    let body: BodyInit;
+    try {
+      body = await prepareWebhookBody(normalizedPayload.payload, normalizedPayload.imageUrls);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Tidak dapat menyiapkan lampiran foto.";
+      return jsonResponse({ error: message }, 502, origin);
+    }
+
+    const requestOptions: RequestInit = {
+      method: "POST",
+      body,
+      redirect: "error"
+    };
+    if (!normalizedPayload.imageUrls.length) {
+      requestOptions.headers = { "Content-Type": "application/json" };
+    }
+
     let response: Response;
     try {
-      response = await fetch(webhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        redirect: "error"
-      });
+      response = await fetch(webhookUrl, requestOptions);
     } catch {
       return jsonResponse({ error: "Tidak dapat menghubungi Discord." }, 502, origin);
     }

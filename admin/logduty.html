@@ -61,7 +61,14 @@
           <span><strong>Filter laporan</strong><small>Pilih minggu untuk melihat rekap tersimpan dan cari identitas staff</small></span>
         </div>
         <form id="reportFilters" class="filter-controls">
-          <label class="week-field"><span>Minggu laporan</span><span class="input-wrap"><i class="fa-regular fa-calendar"></i><input id="selectedWeek" type="week" required></span></label>
+          <div class="week-field">
+            <label for="selectedWeek">Minggu laporan</label>
+            <div class="week-picker-controls">
+              <button id="previousWeek" type="button" class="week-step-button" aria-label="Minggu sebelumnya" title="Minggu sebelumnya"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+              <span class="input-wrap"><i class="fa-regular fa-calendar"></i><input id="selectedWeek" type="week" required></span>
+              <button id="nextWeek" type="button" class="week-step-button" aria-label="Minggu berikutnya" title="Minggu berikutnya"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+          </div>
           <p id="weekRange" class="week-range"><i class="fa-solid fa-calendar-days"></i><span>Periode minggu akan tampil di sini</span></p>
           <label class="search-field">
             <span class="sr-only">Cari nama staff atau License</span>
@@ -139,6 +146,7 @@
     const reportBody = document.getElementById('reportBody');
     const loadStatus = document.getElementById('loadStatus');
     let reportGroups = [];
+    let reportRequestId = 0;
 
     function escapeHtml(value) {
       return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -193,13 +201,31 @@
     }
 
     function currentWeekValue(date = new Date()) {
-      const thursday = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      return weekValueForUtcDate(new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())));
+    }
+
+    function weekValueForUtcDate(date) {
+      const thursday = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
       thursday.setUTCDate(thursday.getUTCDate() + 4 - (thursday.getUTCDay() || 7));
       const year = thursday.getUTCFullYear();
       const firstThursday = new Date(Date.UTC(year, 0, 4));
       firstThursday.setUTCDate(firstThursday.getUTCDate() + 4 - (firstThursday.getUTCDay() || 7));
       const week = 1 + Math.round((thursday - firstThursday) / (7 * 24 * 60 * 60 * 1000));
       return `${year}-W${String(week).padStart(2, '0')}`;
+    }
+
+    function changeSelectedWeek(offset) {
+      const selectedWeek = document.getElementById('selectedWeek');
+      if (!selectedWeek.value) {
+        setLoadStatus('Pilih minggu laporan sebelum berpindah minggu.', 'error');
+        selectedWeek.focus();
+        return;
+      }
+      const { start } = getWeekRange(selectedWeek.value);
+      const monday = new Date(`${start}T00:00:00Z`);
+      monday.setUTCDate(monday.getUTCDate() + offset * 7);
+      selectedWeek.value = weekValueForUtcDate(monday);
+      refreshReport();
     }
 
     function renderReport() {
@@ -222,11 +248,12 @@
       `).join('') : `<tr><td colspan="6" class="empty-state"><span><i class="fa-solid ${reportGroups.length ? 'fa-magnifying-glass' : 'fa-inbox'}"></i></span><strong>${reportGroups.length ? 'Staff tidak ditemukan' : 'Belum ada log untuk minggu ini'}</strong><small>${reportGroups.length ? 'Coba kata pencarian lain.' : 'Log Discord yang selesai akan muncul di sini setelah sinkronisasi.'}</small></td></tr>`;
     }
 
-    async function loadReport() {
+    async function loadReport(requestId) {
       const weekValue = document.getElementById('selectedWeek').value;
       const { start: weekStart, end: weekEnd } = getWeekRange(weekValue);
       const session = await getAttendanceSession();
       if (!session?.accessToken) throw new Error('Sesi admin berakhir. Silakan masuk kembali.');
+      if (requestId !== reportRequestId) return;
       setLoadStatus('Memuat log Discord dan menyiapkan rekap minggu ini...', 'loading');
       reportBody.innerHTML = '<tr><td colspan="6" class="px-5 py-12 text-center text-slate-400">Memuat log duty...</td></tr>';
       document.getElementById('weekRange').textContent = `${formatDate(weekStart)} - ${formatDate(weekEnd)}`;
@@ -241,6 +268,7 @@
         body: JSON.stringify({ weekStart })
       });
       const result = await response.json().catch(() => ({}));
+      if (requestId !== reportRequestId) return;
       if (!response.ok) throw new Error(result.error || `Gagal memuat rangkuman (status ${response.status}).`);
       if (!Array.isArray(result.staff)) throw new Error('Format rangkuman dari server tidak valid.');
       reportGroups = mapReportGroups(result.staff);
@@ -255,9 +283,11 @@
     }
 
     async function refreshReport() {
+      const requestId = ++reportRequestId;
       try {
-        await loadReport();
+        await loadReport(requestId);
       } catch (error) {
+        if (requestId !== reportRequestId) return;
         reportGroups = [];
         renderReport();
         setLoadStatus(`Gagal memuat log: ${error.message}`, 'error');
@@ -270,6 +300,8 @@
       refreshReport();
     });
     document.getElementById('selectedWeek').addEventListener('change', refreshReport);
+    document.getElementById('previousWeek').addEventListener('click', () => changeSelectedWeek(-1));
+    document.getElementById('nextWeek').addEventListener('click', () => changeSelectedWeek(1));
     document.getElementById('searchStaff').addEventListener('input', renderReport);
     document.getElementById('refreshButton').addEventListener('click', () => {
       const icon = document.querySelector('#refreshButton i');

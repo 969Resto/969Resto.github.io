@@ -76,6 +76,24 @@
         <div class="portal-card rounded-lg p-4"><p class="text-[10px] uppercase tracking-wider text-sky-300">Total Shift</p><strong id="archiveShifts" class="mt-1 block text-xl text-sky-300">0</strong></div>
         <div class="portal-card rounded-lg p-4"><p class="text-[10px] uppercase tracking-wider text-amber-300">Staff</p><strong id="archiveStaff" class="mt-1 block text-xl text-white">0</strong></div>
       </section>
+      <section id="archiveFilters" class="portal-card hidden rounded-xl p-4" aria-label="Filter riwayat absensi">
+        <div class="archive-filter-grid">
+          <label class="archive-filter-label">Cari nama
+            <span class="archive-filter-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="archiveNameFilter" type="search" placeholder="Ketik nama staff..." autocomplete="off"></span>
+          </label>
+          <label class="archive-filter-label">Jabatan
+            <select id="archiveRoleFilter" class="field-dark archive-filter-control"><option value="">Semua jabatan</option></select>
+          </label>
+          <label class="archive-filter-label">Urutan jam duty
+            <select id="archiveDutySort" class="field-dark archive-filter-control">
+              <option value="desc">Tertinggi ke terendah</option>
+              <option value="asc">Terendah ke tertinggi</option>
+            </select>
+          </label>
+          <button id="resetArchiveFilters" type="button" class="archive-filter-reset"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Reset</button>
+        </div>
+        <p id="archiveFilterSummary" class="archive-filter-summary" role="status" aria-live="polite"></p>
+      </section>
       <p id="savedAt" class="text-xs text-slate-500"></p>
 
       <section class="portal-card overflow-hidden rounded-xl">
@@ -87,7 +105,7 @@
                 <th class="px-5 py-4">Nama Staff</th>
                 <th class="px-5 py-4">Jabatan</th>
                 <th class="px-5 py-4">Rincian Harian</th>
-                <th class="whitespace-nowrap px-4 py-4 text-center">Total Mingguan</th>
+                <th class="whitespace-nowrap px-4 py-4 text-center">Total Jam Duty</th>
               </tr>
             </thead>
             <tbody id="archiveBody" class="divide-y divide-amber-900/20">
@@ -294,6 +312,7 @@
         }));
       } catch (error) {
         document.getElementById('archiveSummary').classList.add('hidden');
+        document.getElementById('archiveFilters').classList.add('hidden');
         document.getElementById('savedAt').textContent = '';
         archiveBody.innerHTML = `<tr><td colspan="5" class="px-5 py-12 text-center text-rose-300">Gagal memuat arsip Nhost: ${escapeHtml(error.message)}</td></tr>`;
         document.getElementById('deleteArchiveButton').disabled = true;
@@ -307,6 +326,7 @@
         renderArchive(archives[0]);
       } else {
         document.getElementById('archiveSummary').classList.add('hidden');
+        document.getElementById('archiveFilters').classList.add('hidden');
         document.getElementById('savedAt').textContent = '';
         archiveBody.innerHTML = '<tr><td colspan="5" class="px-5 py-12 text-center text-slate-400">Belum ada rekap tersimpan di Nhost. Simpan rekap mingguan dari halaman Absensi.</td></tr>';
         archiveSelect.innerHTML = '<option value="">Belum ada arsip</option>';
@@ -322,15 +342,38 @@
       document.getElementById('archiveShifts').textContent = totalShifts;
       document.getElementById('archiveStaff').textContent = archive.staff.length;
       document.getElementById('savedAt').textContent = archive.savedAt ? `Disimpan ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(archive.savedAt))}` : '';
-      archiveBody.innerHTML = archive.staff.length ? archive.staff.map((staff, index) => {
+      document.getElementById('archiveFilters').classList.remove('hidden');
+      const roleFilter = document.getElementById('archiveRoleFilter');
+      const previousRole = roleFilter.value;
+      const roles = [...new Set(archive.staff.map(staff => String(staff.role || '').trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'id'));
+      roleFilter.innerHTML = `<option value="">Semua jabatan</option>${roles.map(role => `<option value="${escapeHtml(role)}">${escapeHtml(role)}</option>`).join('')}`;
+      if (roles.includes(previousRole)) roleFilter.value = previousRole;
+
+      const nameQuery = document.getElementById('archiveNameFilter').value.trim().toLocaleLowerCase('id');
+      const selectedRole = roleFilter.value;
+      const sortDirection = document.getElementById('archiveDutySort').value === 'asc' ? 1 : -1;
+      const sortedStaff = archive.staff
+        .map((staff, originalIndex) => ({ staff, originalIndex }))
+        .filter(({ staff }) => {
+          const matchesName = String(staff.name || '').toLocaleLowerCase('id').includes(nameQuery);
+          const matchesRole = !selectedRole || String(staff.role || '').trim() === selectedRole;
+          return matchesName && matchesRole;
+        })
+        .sort((a, b) => {
+          const dutyDifference = ((Number(a.staff.totalMinutes) || 0) - (Number(b.staff.totalMinutes) || 0)) * sortDirection;
+          return dutyDifference || String(a.staff.name || '').localeCompare(String(b.staff.name || ''), 'id');
+        });
+      document.getElementById('archiveFilterSummary').textContent = `${sortedStaff.length} dari ${archive.staff.length} staff ditampilkan.`;
+      archiveBody.innerHTML = sortedStaff.length ? sortedStaff.map(({ staff, originalIndex }, index) => {
         const shiftCount = (staff.days || []).reduce((total, day) => total + (day.shifts || []).length, 0);
         const activeDays = (staff.days || []).filter(day => (day.shifts || []).length > 0).length;
         const hasNote = typeof staff.note === 'string' && staff.note.trim().length > 0;
         const noteIndicator = hasNote
           ? '<span class="weekly-note-indicator has-note" title="Staff memiliki catatan"><i class="fa-solid fa-note-sticky"></i><span>Ada catatan</span></span>'
           : '<span class="weekly-note-indicator no-note" title="Belum ada catatan"><i class="fa-regular fa-note-sticky"></i><span>Tanpa catatan</span></span>';
-        return `<tr><td class="px-5 py-4 text-slate-500">${index + 1}</td><td class="px-5 py-4 font-semibold text-slate-100">${escapeHtml(staff.name)}</td><td class="px-5 py-4">${escapeHtml(staff.role)}</td><td class="px-5 py-3"><div class="weekly-summary"><span class="weekly-shift-badge${shiftCount ? ' has-shifts' : ''}"><i class="fa-solid fa-layer-group"></i><strong>${shiftCount}</strong><span>shift</span></span><span class="weekly-active-days">${activeDays}<span>/7 hari</span></span>${noteIndicator}<button type="button" data-weekly-staff-details="${index}" class="weekly-details-button"><span>Lihat detail</span><i class="fa-solid fa-arrow-up-right-from-square"></i></button></div></td><td class="whitespace-nowrap px-4 py-4 text-center text-sm font-bold text-emerald-300">${formatDuration(staff.totalMinutes)}</td></tr>`;
-      }).join('') : '<tr><td colspan="5" class="px-5 py-12 text-center text-slate-400">Rekap ini belum memiliki data staff.</td></tr>';
+        return `<tr><td class="px-5 py-4 text-slate-500">${index + 1}</td><td class="px-5 py-4 font-semibold text-slate-100">${escapeHtml(staff.name)}</td><td class="px-5 py-4">${escapeHtml(staff.role)}</td><td class="px-5 py-3"><div class="weekly-summary"><span class="weekly-shift-badge${shiftCount ? ' has-shifts' : ''}"><i class="fa-solid fa-layer-group"></i><strong>${shiftCount}</strong><span>shift</span></span><span class="weekly-active-days">${activeDays}<span>/7 hari</span></span>${noteIndicator}<button type="button" data-weekly-staff-details="${originalIndex}" class="weekly-details-button"><span>Lihat detail</span><i class="fa-solid fa-arrow-up-right-from-square"></i></button></div></td><td class="whitespace-nowrap px-4 py-4 text-center text-sm font-bold text-emerald-300">${formatDuration(staff.totalMinutes)}</td></tr>`;
+      }).join('') : `<tr><td colspan="5" class="px-5 py-12 text-center text-slate-400">${archive.staff.length ? 'Tidak ada staff yang cocok dengan filter.' : 'Rekap ini belum memiliki data staff.'}</td></tr>`;
     }
 
     document.getElementById('adminLoginButton').addEventListener('click', async event => {
@@ -351,6 +394,25 @@
 
     archiveSelect.addEventListener('change', () => {
       weeklyStaffDetailsDialog.close();
+      const archive = archives[Number(archiveSelect.value)];
+      if (archive) renderArchive(archive);
+    });
+    document.getElementById('archiveNameFilter').addEventListener('input', () => {
+      const archive = archives[Number(archiveSelect.value)];
+      if (archive) renderArchive(archive);
+    });
+    document.getElementById('archiveRoleFilter').addEventListener('change', () => {
+      const archive = archives[Number(archiveSelect.value)];
+      if (archive) renderArchive(archive);
+    });
+    document.getElementById('archiveDutySort').addEventListener('change', () => {
+      const archive = archives[Number(archiveSelect.value)];
+      if (archive) renderArchive(archive);
+    });
+    document.getElementById('resetArchiveFilters').addEventListener('click', () => {
+      document.getElementById('archiveNameFilter').value = '';
+      document.getElementById('archiveRoleFilter').value = '';
+      document.getElementById('archiveDutySort').value = 'desc';
       const archive = archives[Number(archiveSelect.value)];
       if (archive) renderArchive(archive);
     });
