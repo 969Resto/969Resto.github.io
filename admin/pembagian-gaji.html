@@ -35,7 +35,7 @@
       <div class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-fuchsia-300">Persentase Pembagian</span><div class="mt-2 grid grid-cols-2 gap-2"><label class="text-[10px] text-cyan-300">Gaji Dasar (%)<input id="salaryPercent" type="number" min="0" max="100" step="1" value="80" class="input-dark mt-1 w-full rounded-lg px-2 py-2 text-sm font-bold text-cyan-200" /></label><label class="text-[10px] text-amber-300">Bonus (%)<input id="bonusPercent" type="number" min="0" max="100" step="1" value="20" class="input-dark mt-1 w-full rounded-lg px-2 py-2 text-sm font-bold text-amber-200" /></label></div><span class="mt-2 block text-[11px] text-slate-500">Total selalu 100%.</span></div>
       <label class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Total Gaji Dasar (<span id="salaryPercentLabel">80</span>%)</span><input id="salaryPool" readonly value="15,157,920" class="input-dark mt-2 w-full rounded-xl px-3 py-3 text-lg font-bold text-cyan-200 opacity-90" /><span class="mt-2 block text-[11px] text-slate-500">Otomatis dari saldo acuan.</span></label>
       <label class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Total Bonus (<span id="bonusPercentLabel">20</span>%)</span><input id="bonusPool" readonly value="3,789,480" class="input-dark mt-2 w-full rounded-xl px-3 py-3 text-lg font-bold text-amber-200 opacity-90" /><span class="mt-2 block text-[11px] text-slate-500">Otomatis dari saldo acuan.</span></label>
-      <div class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Rata-rata Bonus</span><strong id="bonusEach" class="mt-2 block text-lg text-emerald-300">$0</strong><span id="loadState" class="mt-2 block text-[11px] text-slate-500">Memuat data staff...</span></div>
+      <div class="portal-card rounded-2xl p-5"><span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Rata-rata Bonus</span><strong id="bonusEach" class="mt-2 block text-lg text-emerald-300">$0</strong><span id="loadState" class="mt-2 block text-[11px] text-slate-500" role="status" aria-live="polite">Memuat data staff...</span></div>
     </section>
     <section class="portal-card rounded-2xl p-4 sm:p-5">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -213,8 +213,13 @@
     function closeConfirmModal() { pendingConfirmAction = null; pendingAltConfirmAction = null; document.getElementById('confirmModal').classList.remove('is-open'); }
     function acceptConfirmModal() { const action = pendingConfirmAction; const nameInput = document.getElementById('confirmSultanName'); if (!document.getElementById('confirmSultanNameField').classList.contains('hidden')) { nameInput.value = nameInput.value.trim(); if (!nameInput.reportValidity()) return; } closeConfirmModal(); if (action) action(nameInput.value.trim()); }
     function acceptAltConfirmModal() { const action = pendingAltConfirmAction; closeConfirmModal(); if (action) action(); }
-    function scheduleOnlineSave() { clearTimeout(onlineSaveTimer); onlineSaveTimer = setTimeout(saveOnlineSettings, 500); }
+    function scheduleOnlineSave() {
+      clearTimeout(onlineSaveTimer);
+      document.getElementById('loadState').textContent = 'Perubahan tersimpan di browser; menunggu sinkronisasi online...';
+      onlineSaveTimer = setTimeout(saveOnlineSettings, 500);
+    }
     async function saveOnlineSettings() {
+      document.getElementById('loadState').textContent = 'Menyimpan perubahan ke Supabase...';
       const percentages = normalizePercentages();
       const saldo = amount('saldoPool');
       localStorage.setItem(saldoStorageKey, String(saldo));
@@ -387,6 +392,7 @@
       }
     }
     async function saveHistory(labelOverride, requireOnline = false) {
+      document.getElementById('loadState').textContent = 'Menyimpan snapshot riwayat...';
       const overrideLabel = typeof labelOverride === 'string' ? labelOverride.trim() : '';
       const inputLabel = document.getElementById('historyLabel').value.trim();
       const automaticLabel = `Pembagian ${currentPeriodLabel()}`;
@@ -453,15 +459,14 @@
         localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory));
         renderHistory();
         if (!usedLegacyPayload) onlineContributionSchemaAvailable = true;
-        if (!onlineContributionSchemaAvailable) {
-          document.getElementById('loadState').textContent = 'Riwayat tersimpan online; duty dan rasio menunggu migrasi Supabase';
-        }
+        document.getElementById('loadState').textContent = onlineContributionSchemaAvailable
+          ? 'Snapshot riwayat berhasil disimpan online.'
+          : 'Snapshot riwayat tersimpan online; data duty dan rasio menunggu migrasi Supabase.';
         return true;
       }
 
       if (error) {
         console.warn('Riwayat belum tersimpan online:', error.message);
-        document.getElementById('loadState').textContent = `Riwayat gagal tersimpan online: ${error.message}`;
       }
       if (requireOnline) {
         salaryHistory = salaryHistory.filter(item => item.id !== snapshot.id);
@@ -470,6 +475,7 @@
         document.getElementById('loadState').textContent = `Riwayat gagal tersimpan: ${error?.message || 'respons Supabase tidak lengkap'}`;
         return false;
       }
+      document.getElementById('loadState').textContent = `Riwayat hanya tersimpan di browser ini; gagal tersimpan online: ${error?.message || 'respons Supabase tidak lengkap'}`;
       return true;
     }
     function loadHistory(id) {
@@ -500,46 +506,101 @@
       calculate();
       scheduleOnlineSave();
     }
-    async function deleteHistory(id) { salaryHistory = salaryHistory.filter(item => item.id !== id); localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory)); renderHistory(); const { error } = await supabaseClient.from(historyTable).delete().eq('id', id); if (error) console.warn('Riwayat online tidak terhapus:', error.message); }
+    async function deleteHistory(id, button) {
+      const snapshot = salaryHistory.find(item => String(item.id) === String(id));
+      if (!snapshot) return;
+      const originalLabel = button?.innerHTML;
+      if (button) {
+        button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+      }
+      document.getElementById('loadState').textContent = `Menghapus riwayat "${snapshot.label}" dari Supabase...`;
+      try {
+        const { error } = await supabaseClient.from(historyTable).delete().eq('id', id);
+        if (error) throw error;
+        salaryHistory = salaryHistory.filter(item => String(item.id) !== String(id));
+        localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory));
+        renderHistory();
+        document.getElementById('loadState').textContent = `Riwayat "${snapshot.label}" berhasil dihapus online.`;
+      } catch (error) {
+        console.warn('Riwayat online tidak terhapus:', error.message);
+        document.getElementById('loadState').textContent = `Gagal menghapus riwayat "${snapshot.label}": ${error.message}`;
+      } finally {
+        if (button?.isConnected) {
+          button.disabled = false;
+          button.innerHTML = originalLabel;
+        }
+      }
+    }
     function resetHours() { openConfirmModal('Jam duty manual periode ini akan dikosongkan. Status pembayaran tetap aman.', 'Reset Jam Duty', () => { dutyHoursData = {}; clearPeriodContributionData(dutyHoursStorageKey); calculate(); scheduleOnlineSave(); }); }
     function resetContributions() { openConfirmModal('Jam duty manual periode ini akan dikosongkan. Rasio bobot dikembalikan ke 65% jabatan dan 35% duty.', 'Reset Data Kontribusi', () => { dutyHoursData = {}; applyContributionWeights({ role: 65, duty: 35 }); clearPeriodContributionData(dutyHoursStorageKey); calculate(); scheduleOnlineSave(); }); }
     function resetPaidStatus() { openConfirmModal('Semua status Gaji Diberikan akan dikembalikan menjadi Belum.', 'Reset Status', () => { paidData = {}; localStorage.removeItem(paidStorageKey); calculate(); scheduleOnlineSave(); }); }
     function resetAdjustments() { openConfirmModal('Semua penyesuaian gaji dan bonus untuk seluruh staff akan dikembalikan menjadi 0.', 'Reset Penyesuaian', () => { adjustmentData = {}; localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData)); calculate(); scheduleOnlineSave(); }); }
     async function startNewAllocation(saveCurrent) {
-      const { data, error } = await supabaseClient.from('staff').select('id,name,role,status').order('created_at', { ascending: true });
-      if (error) {
-        document.getElementById('loadState').textContent = `Gagal memuat staff terbaru: ${error.message}`;
-        console.warn('Staff terbaru belum dimuat:', error.message);
-        return;
-      }
+      const button = document.getElementById('btnNewAllocation');
+      const originalLabel = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Memproses...';
+      document.getElementById('loadState').textContent = 'Menyiapkan pembagian baru...';
+      try {
+        const { data, error } = await supabaseClient.from('staff').select('id,name,role,status').order('created_at', { ascending: true });
+        if (error) throw error;
 
-      const nextStaffData = (data || []).filter(staff => activeStatuses.includes(staff.status));
-      if (saveCurrent) {
-        const saved = await saveHistory(currentPeriodLabel(), true);
-        if (!saved) return;
-      }
+        const nextStaffData = (data || []).filter(staff => activeStatuses.includes(staff.status));
+        if (saveCurrent && !await saveHistory(currentPeriodLabel(), true)) return;
 
-      staffData = nextStaffData;
-      weightData = {};
-      adjustmentData = {};
-      dutyHoursData = {};
-      hoursData = Object.fromEntries(staffData.map(staff => [staff.id, '< 15 Jam']));
-      paidData = {};
-      document.getElementById('saldoPool').value = '0';
-      localStorage.setItem(storageKey, JSON.stringify(hoursData));
-      localStorage.setItem(weightStorageKey, JSON.stringify(weightData));
-      localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData));
-      clearPeriodContributionData(dutyHoursStorageKey);
-      localStorage.removeItem(paidStorageKey);
-      localStorage.setItem(saldoStorageKey, '0');
-      syncPoolsFromSaldo();
-      calculate();
-      const saved = await saveOnlineSettings();
-      if (saved) document.getElementById('loadState').textContent = `${staffData.length} staff aktif dimuat; bobot diperbarui sesuai jabatan`;
+        staffData = nextStaffData;
+        weightData = {};
+        adjustmentData = {};
+        dutyHoursData = {};
+        hoursData = Object.fromEntries(staffData.map(staff => [staff.id, '< 15 Jam']));
+        paidData = {};
+        document.getElementById('saldoPool').value = '0';
+        localStorage.setItem(storageKey, JSON.stringify(hoursData));
+        localStorage.setItem(weightStorageKey, JSON.stringify(weightData));
+        localStorage.setItem(adjustmentStorageKey, JSON.stringify(adjustmentData));
+        clearPeriodContributionData(dutyHoursStorageKey);
+        localStorage.removeItem(paidStorageKey);
+        localStorage.setItem(saldoStorageKey, '0');
+        syncPoolsFromSaldo();
+        calculate();
+        if (await saveOnlineSettings()) {
+          document.getElementById('loadState').textContent = `Pembagian baru berhasil disiapkan dan disimpan online (${staffData.length} staff aktif).`;
+        }
+      } catch (error) {
+        document.getElementById('loadState').textContent = `Pembagian baru gagal diproses: ${error.message}`;
+      } finally {
+        button.disabled = false;
+        button.innerHTML = originalLabel;
+      }
     }
     function openEditHistory(id) { const snapshot = salaryHistory.find(item => String(item.id) === String(id)); if (!snapshot) return; document.getElementById('editHistoryLabel').value = snapshot.label || ''; document.getElementById('editHistoryModal').dataset.historyId = id; document.getElementById('editHistoryModal').classList.add('is-open'); document.getElementById('editHistoryLabel').focus(); }
     function closeEditHistory() { document.getElementById('editHistoryModal').classList.remove('is-open'); }
-    async function saveEditedHistory(event) { event.preventDefault(); const modal = document.getElementById('editHistoryModal'); const id = modal.dataset.historyId; const label = document.getElementById('editHistoryLabel').value.trim(); if (!id || !label) return; const saveButton = document.getElementById('btnSaveEditHistory'); saveButton.disabled = true; const { data, error } = await supabaseClient.from(historyTable).update({ label }).eq('id', id).select('id,label').single(); saveButton.disabled = false; if (error) { console.warn('Judul riwayat gagal diperbarui:', error.message); document.getElementById('loadState').textContent = `Judul gagal diperbarui: ${error.message}`; return; } const snapshot = salaryHistory.find(item => String(item.id) === String(id)); if (snapshot) snapshot.label = data?.label || label; localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory)); renderHistory(); closeEditHistory(); }
+    async function saveEditedHistory(event) {
+      event.preventDefault();
+      const modal = document.getElementById('editHistoryModal');
+      const id = modal.dataset.historyId;
+      const label = document.getElementById('editHistoryLabel').value.trim();
+      if (!id || !label) return;
+      const saveButton = document.getElementById('btnSaveEditHistory');
+      saveButton.disabled = true;
+      document.getElementById('loadState').textContent = 'Menyimpan judul riwayat...';
+      try {
+        const { data, error } = await supabaseClient.from(historyTable).update({ label }).eq('id', id).select('id,label').single();
+        if (error) throw error;
+        const snapshot = salaryHistory.find(item => String(item.id) === String(id));
+        if (snapshot) snapshot.label = data?.label || label;
+        localStorage.setItem(historyStorageKey, JSON.stringify(salaryHistory));
+        renderHistory();
+        closeEditHistory();
+        document.getElementById('loadState').textContent = 'Judul riwayat berhasil diperbarui online.';
+      } catch (error) {
+        console.warn('Judul riwayat gagal diperbarui:', error.message);
+        document.getElementById('loadState').textContent = `Judul gagal diperbarui: ${error.message}`;
+      } finally {
+        saveButton.disabled = false;
+      }
+    }
     function currentSnapshotPayload(label) {
       const rows = currentRows();
       const percentages = normalizePercentages();
@@ -563,6 +624,7 @@
     async function updateHistorySnapshot(id, label) {
       const snapshot = salaryHistory.find(item => String(item.id) === String(id));
       if (!snapshot) return;
+      document.getElementById('loadState').textContent = 'Memperbarui snapshot riwayat...';
       const payload = currentSnapshotPayload(label);
       let usedLegacyPayload = false;
       let result = await supabaseClient.from(historyTable).update(payload).eq('id', id);
@@ -601,9 +663,9 @@
       renderHistory();
       closeEditHistory();
       if (!usedLegacyPayload) onlineContributionSchemaAvailable = true;
-      if (!onlineContributionSchemaAvailable) {
-        document.getElementById('loadState').textContent = 'Riwayat tersimpan online; duty dan rasio menunggu migrasi Supabase';
-      }
+      document.getElementById('loadState').textContent = onlineContributionSchemaAvailable
+        ? 'Snapshot riwayat berhasil diperbarui online.'
+        : 'Snapshot tersimpan online; data duty dan rasio menunggu migrasi Supabase.';
     }
     function renderHistory() { const body = document.getElementById('historyBody'); const empty = document.getElementById('historyEmpty'); empty.classList.toggle('hidden', salaryHistory.length > 0); body.innerHTML = salaryHistory.map(item => `<tr><td class="px-4 py-3 font-semibold text-white">${escapeHtml(item.label)}</td><td class="px-4 py-3 text-slate-400">${formatHistoryDate(item.createdAt)}</td><td class="px-4 py-3 text-right text-blue-300">${money(item.salaryPool)}</td><td class="px-4 py-3 text-right text-amber-300">${money(historyBonusPool(item))}</td><td class="px-4 py-3 text-right font-bold text-emerald-300">${money(item.total)}</td><td class="px-4 py-3 text-center text-slate-300">${item.staffCount || 0}</td><td class="px-4 py-3 text-center whitespace-nowrap"><button type="button" data-history-action="edit" data-history-id="${escapeHtml(item.id)}" class="mr-3 text-amber-300 hover:text-amber-200" title="Edit judul atau perbarui snapshot" aria-label="Edit riwayat ${escapeHtml(item.label)}"><i class="fa-solid fa-pen"></i></button><button type="button" data-history-action="load" data-history-id="${escapeHtml(item.id)}" class="mr-3 text-cyan-300 hover:text-cyan-200" title="Muat riwayat"><i class="fa-solid fa-folder-open"></i></button><button type="button" data-history-action="delete" data-history-id="${escapeHtml(item.id)}" class="text-rose-400 hover:text-rose-300" title="Hapus riwayat"><i class="fa-solid fa-trash"></i></button></td></tr>`).join(''); }
     function weightOptions(staff) { const selectedWeight = Number(weightData[staff.id] ?? weights[staff.role] ?? 0); return [6, 5.5, 5, 4.5, 4, 3.5, 2.5, 2, 1].map(value => `<option value="${value}" ${value === selectedWeight ? 'selected' : ''}>${value}</option>`).join(''); }
@@ -852,8 +914,30 @@
     document.getElementById('btnCopySalaryRecipients').addEventListener('click', copySalaryRecipientNames);
     document.getElementById('btnBroadcastSalary').addEventListener('click', requestSalaryAnnouncement);
     document.getElementById('btnNewAllocation').addEventListener('click', () => openChoiceConfirmModal('Pilih apakah pembagian saat ini akan disimpan ke history atau dibuang. History lama tidak akan dihapus. Setelah pilihan, saldo menjadi 0, jam kerja direset ke < 15 Jam, status gaji kembali Belum, daftar staff terbaru dimuat, dan bobot diperbarui sesuai jabatan terbaru.', 'Simpan & Lanjutkan', () => startNewAllocation(true), 'Hapus Saja & Lanjutkan', () => startNewAllocation(false)));
-    document.getElementById('btnSaveHistory').addEventListener('click', () => saveHistory());
-    document.getElementById('historyBody').addEventListener('click', event => { const button = event.target.closest('[data-history-action]'); if (!button) return; const id = button.dataset.historyId; if (button.dataset.historyAction === 'edit') openEditHistory(id); if (button.dataset.historyAction === 'load') openConfirmModal('Data form saat ini akan digantikan oleh snapshot riwayat yang dipilih.', 'Muat Riwayat', () => loadHistory(id)); if (button.dataset.historyAction === 'delete') openConfirmModal('Riwayat pembagian ini akan dihapus permanen dari daftar online dan cache lokal.', 'Hapus Riwayat', () => deleteHistory(id)); });
+    document.getElementById('btnSaveHistory').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      const originalLabel = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Menyimpan...';
+      try {
+        await saveHistory();
+      } catch (error) {
+        document.getElementById('loadState').textContent = `Gagal menyimpan snapshot; data lokal mungkin masih tersimpan: ${error.message}`;
+      } finally {
+        button.disabled = false;
+        button.innerHTML = originalLabel;
+      }
+    });
+    document.getElementById('historyBody').addEventListener('click', event => {
+      const button = event.target.closest('[data-history-action]');
+      if (!button) return;
+      const id = button.dataset.historyId;
+      if (button.dataset.historyAction === 'edit') openEditHistory(id);
+      if (button.dataset.historyAction === 'load') openConfirmModal('Data form saat ini akan digantikan oleh snapshot riwayat yang dipilih.', 'Muat Riwayat', () => loadHistory(id));
+      if (button.dataset.historyAction === 'delete') {
+        openConfirmModal('Riwayat pembagian ini akan dihapus permanen dari daftar online dan cache lokal.', 'Hapus Riwayat', () => deleteHistory(id, button));
+      }
+    });
     document.getElementById('editHistoryForm').addEventListener('submit', saveEditedHistory);
     document.getElementById('btnUpdateEditedSnapshot').addEventListener('click', () => { const modal = document.getElementById('editHistoryModal'); const id = modal.dataset.historyId; const snapshot = salaryHistory.find(item => String(item.id) === String(id)); const label = document.getElementById('editHistoryLabel').value.trim(); if (!snapshot || !label) { document.getElementById('editHistoryLabel').reportValidity(); return; } openConfirmModal(`Snapshot "${snapshot.label}" akan diperbarui dengan data pembagian saat ini dan judul "${label}". Riwayat lain tidak akan berubah.`, 'Simpan & Perbarui', () => updateHistorySnapshot(id, label)); });
     document.getElementById('btnCloseEditHistory').addEventListener('click', closeEditHistory);
