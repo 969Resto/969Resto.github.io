@@ -11,4 +11,4 @@ database_name = "969resto-logduty"
 database_id = "a2a3ac8c-20c3-4123-8d06-f1685cacba34"
 
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["* * * * *"]
