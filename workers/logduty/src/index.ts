@@ -432,13 +432,7 @@ async function updatePartnershipScheduleClaim(
       Prefer: "return=representation"
     },
     body: JSON.stringify({
-      reminder_last_sent_on: today,
-      reminder_last_sent_times: (() => {
-        const existing = record.reminder_last_sent_on === today
-          ? (record.reminder_last_sent_times || [])
-          : [];
-        return [...new Set([...existing, time.slice(0, 5)])];
-      })()
+      reminder_last_sent_on: today
     }),
     signal: AbortSignal.timeout(10000)
   });
@@ -476,7 +470,6 @@ async function sendDuePartnershipReminders(env: Env, scheduledTime: number) {
   endpoint.searchParams.set("status", "eq.active");
   endpoint.searchParams.set("reminder_enabled", "eq.true");
   endpoint.searchParams.set("ends_on", `gte.${today}`);
-  endpoint.searchParams.set("or", `(reminder_last_sent_on.is.null,reminder_last_sent_on.neq.${today})`);
   const recordsResponse = await fetch(endpoint, {
     headers: {
       apikey: serviceRoleKey,
@@ -495,20 +488,10 @@ async function sendDuePartnershipReminders(env: Env, scheduledTime: number) {
       ? record.reminder_times
       : (record.reminder_time ? [record.reminder_time] : []))
       .map(value => value.slice(0, 5))
-      .filter(value => value <= time.slice(0, 5));
-    const sentTimes = record.reminder_last_sent_on === today
-      ? (record.reminder_last_sent_times || [])
-      : [];
+      .filter(value => value === time.slice(0, 5));
 
     for (const dueTime of reminderTimes) {
-      if (sentTimes.includes(dueTime)) continue;
-
-      const claimedRecord = {
-        ...record,
-        reminder_last_sent_on: record.reminder_last_sent_on,
-        reminder_last_sent_times: sentTimes
-      };
-      const claimed = await updatePartnershipScheduleClaim(env, claimedRecord, today, `${dueTime}:00`);
+      const claimed = await updatePartnershipScheduleClaim(env, record, today, `${dueTime}:00`);
       if (!claimed) continue;
 
       try {
@@ -526,7 +509,6 @@ async function sendDuePartnershipReminders(env: Env, scheduledTime: number) {
           throw new Error(`Discord menolak pengingat ${record.partner_name} (${response.status}): ${(await response.text()).slice(0, 300)}`);
         }
         sent += 1;
-        sentTimes.push(dueTime);
       } catch (error) {
         console.error(`Pengiriman pengingat ${record.partner_name} gagal:`, error);
       }
