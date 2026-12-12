@@ -47,6 +47,9 @@ interface PartnershipReminder {
   package_range: string | null;
   notes: string;
   reminder_last_sent_on: string | null;
+  reminder_times?: string[] | null;
+  reminder_last_sent_times?: string[] | null;
+  reminder_time?: string | null;
 }
 
 interface DiscordMessage {
@@ -410,8 +413,7 @@ async function updatePartnershipScheduleClaim(
   env: Env,
   record: PartnershipReminder,
   today: string,
-  time: string,
-  lastSentOn: string | null | undefined
+  time: string
 ) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error("Konfigurasi Supabase Worker belum lengkap.");
@@ -421,12 +423,6 @@ async function updatePartnershipScheduleClaim(
   endpoint.searchParams.set("reminder_enabled", "eq.true");
   endpoint.searchParams.set("status", "eq.active");
   endpoint.searchParams.set("ends_on", `gte.${today}`);
-  endpoint.searchParams.set("reminder_time", `lte.${time}`);
-  if (lastSentOn === undefined) {
-    endpoint.searchParams.set("or", `(reminder_last_sent_on.is.null,reminder_last_sent_on.neq.${today})`);
-  } else {
-    endpoint.searchParams.set("reminder_last_sent_on", `eq.${today}`);
-  }
   const response = await fetch(endpoint, {
     method: "PATCH",
     headers: {
@@ -435,7 +431,15 @@ async function updatePartnershipScheduleClaim(
       "Content-Type": "application/json",
       Prefer: "return=representation"
     },
-    body: JSON.stringify({ reminder_last_sent_on: lastSentOn === undefined ? today : lastSentOn }),
+    body: JSON.stringify({
+      reminder_last_sent_on: today,
+      reminder_last_sent_times: (() => {
+        const existing = record.reminder_last_sent_on === today
+          ? (record.reminder_last_sent_times || [])
+          : [];
+        return [...new Set([...existing, time.slice(0, 5)])];
+      })()
+    }),
     signal: AbortSignal.timeout(10000)
   });
   if (!response.ok) {
@@ -468,10 +472,9 @@ async function sendDuePartnershipReminders(env: Env, scheduledTime: number) {
 
   const { date: today, time } = getJakartaDateTime(scheduledTime);
   const endpoint = new URL(`${supabaseUrl}/rest/v1/restaurant_partnerships`);
-  endpoint.searchParams.set("select", "id,partner_name,starts_on,ends_on,delivery_required,delivery_schedule,package_range,notes,reminder_last_sent_on");
+  endpoint.searchParams.set("select", "id,partner_name,starts_on,ends_on,delivery_required,delivery_schedule,package_range,notes,reminder_last_sent_on,reminder_time,reminder_times,reminder_last_sent_times");
   endpoint.searchParams.set("status", "eq.active");
   endpoint.searchParams.set("reminder_enabled", "eq.true");
-  endpoint.searchParams.set("reminder_time", `lte.${time}`);
   endpoint.searchParams.set("ends_on", `gte.${today}`);
   endpoint.searchParams.set("or", `(reminder_last_sent_on.is.null,reminder_last_sent_on.neq.${today})`);
   const recordsResponse = await fetch(endpoint, {
@@ -488,31 +491,45 @@ async function sendDuePartnershipReminders(env: Env, scheduledTime: number) {
   let sent = 0;
 
   for (const record of records) {
-    const claimed = await updatePartnershipScheduleClaim(env, record, today, time, undefined);
-    if (!claimed) continue;
+    const reminderTimes = (record.reminder_times?.length
+      ? record.reminder_times
+      : (record.reminder_time ? [record.reminder_time] : []))
+      .map(value => value.slice(0, 5))
+      .filter(value => value <= time.slice(0, 5));
+    const sentTimes = record.reminder_last_sent_on === today
+      ? (record.reminder_last_sent_times || [])
+      : [];
 
-    try {
-      const response = await fetch(webhook, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: "969 Resto",
-          content: partnershipReminderMessage(record, workerRoleId, recruitRoleId),
-          allowed_mentions: { parse: [], roles: [workerRoleId, recruitRoleId] }
-        }),
-        signal: AbortSignal.timeout(10000)
-      });
-      if (!response.ok) {
-        throw new Error(`Discord menolak pengingat ${record.partner_name} (${response.status}): ${(await response.text()).slice(0, 300)}`);
-      }
-      sent += 1;
-    } catch (error) {
+    for (const dueTime of reminderTimes) {
+      if (sentTimes.includes(dueTime)) continue;
+
+      const claimedRecord = {
+        ...record,
+        reminder_last_sent_on: record.reminder_last_sent_on,
+        reminder_last_sent_times: sentTimes
+      };
+      const claimed = await updatePartnershipScheduleClaim(env, claimedRecord, today, `${dueTime}:00`);
+      if (!claimed) continue;
+
       try {
-        await updatePartnershipScheduleClaim(env, record, today, time, record.reminder_last_sent_on);
-      } catch (releaseError) {
-        console.error(`Klaim pengingat ${record.id} tidak dapat dilepas:`, releaseError);
+        const response = await fetch(webhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: "969 Resto",
+            content: partnershipReminderMessage(record, workerRoleId, recruitRoleId),
+            allowed_mentions: { parse: [], roles: [workerRoleId, recruitRoleId] }
+          }),
+          signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) {
+          throw new Error(`Discord menolak pengingat ${record.partner_name} (${response.status}): ${(await response.text()).slice(0, 300)}`);
+        }
+        sent += 1;
+        sentTimes.push(dueTime);
+      } catch (error) {
+        console.error(`Pengiriman pengingat ${record.partner_name} gagal:`, error);
       }
-      console.error(`Pengiriman pengingat ${record.partner_name} gagal:`, error);
     }
   }
 

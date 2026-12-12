@@ -640,12 +640,20 @@ serve(async (request) => {
       if (typeof requestData.enabled !== "boolean") {
         return jsonResponse({ error: "Status pengingat otomatis tidak valid." }, 400, origin);
       }
-      const time = typeof requestData.time === "string" ? requestData.time : "";
-      if (requestData.enabled && !time) {
-        return jsonResponse({ error: "Jam pengiriman wajib diisi saat pengingat otomatis aktif." }, 400, origin);
+      const rawTimes = Array.isArray(requestData.times)
+        ? requestData.times
+        : (typeof requestData.time === "string" ? [requestData.time] : []);
+      const times = [...new Set(rawTimes
+        .filter((value): value is string => typeof value === "string")
+        .map(value => value.trim())
+        .filter(Boolean))]
+        .sort();
+      if (requestData.enabled && !times.length) {
+        return jsonResponse({ error: "Minimal satu jam pengiriman wajib diisi saat pengingat otomatis aktif." }, 400, origin);
       }
-      if (time && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) {
-        return jsonResponse({ error: "Pilih jam pengiriman yang valid." }, 400, origin);
+      if (times.length > 6) return jsonResponse({ error: "Maksimal 6 jam pengiriman per kerjasama." }, 400, origin);
+      if (times.some(time => !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) {
+        return jsonResponse({ error: "Gunakan format jam WIB yang valid, contoh 09:00, 13:30, 18:00." }, 400, origin);
       }
 
       const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -663,7 +671,8 @@ serve(async (request) => {
         },
         body: JSON.stringify({
           reminder_enabled: requestData.enabled,
-          reminder_time: time ? `${time}:00` : null
+          reminder_time: times[0] ? `${times[0]}:00` : null,
+          reminder_times: times.map(time => `${time}:00`)
         }),
         redirect: "error"
       });
