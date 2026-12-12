@@ -409,6 +409,34 @@ function partnershipReminderMessage(record: PartnershipReminder, workerRoleId: s
   ].filter(Boolean).join("\n");
 }
 
+function partnershipBatchReminderMessage(records: PartnershipReminder[], workerRoleId: string, recruitRoleId: string) {
+  const lines = [
+    "🔔 **PENGINGAT KERJASAMA RESTO**",
+    `<@&${workerRoleId}> <@&${recruitRoleId}>`,
+    ""
+  ];
+
+  records.forEach((record, index) => {
+    const start = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+      .format(new Date(`${record.starts_on}T00:00:00Z`));
+    const end = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+      .format(new Date(`${record.ends_on}T00:00:00Z`));
+    const delivery = record.delivery_required ? record.delivery_schedule.slice(0, 70) : "Tidak perlu pengiriman";
+    const packageCount = record.delivery_required
+      ? record.package_range === null ? "Belum dicatat" : `${record.package_range} paket`
+      : "-";
+    const notes = record.notes ? record.notes.slice(0, 60) : "-";
+
+    lines.push(`${index + 1}. **${record.partner_name.slice(0, 70)}** (${start} - ${end})`);
+    lines.push(`Pengiriman: ${delivery}${record.delivery_required && record.delivery_schedule.length > 70 ? "..." : ""}`);
+    lines.push(`Total paket: ${packageCount}`);
+    lines.push(`Catatan: ${notes}${record.notes.length > 60 ? "..." : ""}`);
+    lines.push("");
+  });
+
+  return lines.join("\n").trim();
+}
+
 async function updatePartnershipScheduleClaim(
   env: Env,
   record: PartnershipReminder,
@@ -483,35 +511,43 @@ async function sendDuePartnershipReminders(env: Env, scheduledTime: number) {
   const records = await recordsResponse.json() as PartnershipReminder[];
   let sent = 0;
 
+  const dueRecords: PartnershipReminder[] = [];
   for (const record of records) {
     const reminderTimes = (record.reminder_times?.length
       ? record.reminder_times
       : (record.reminder_time ? [record.reminder_time] : []))
-      .map(value => value.slice(0, 5))
-      .filter(value => value === time.slice(0, 5));
+      .map(value => value.slice(0, 5));
 
-    for (const dueTime of reminderTimes) {
-      const claimed = await updatePartnershipScheduleClaim(env, record, today, `${dueTime}:00`);
-      if (!claimed) continue;
+    if (reminderTimes.includes(time.slice(0, 5))) dueRecords.push(record);
+  }
 
-      try {
-        const response = await fetch(webhook, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: "969 Resto",
-            content: partnershipReminderMessage(record, workerRoleId, recruitRoleId),
-            allowed_mentions: { parse: [], roles: [workerRoleId, recruitRoleId] }
-          }),
-          signal: AbortSignal.timeout(10000)
-        });
-        if (!response.ok) {
-          throw new Error(`Discord menolak pengingat ${record.partner_name} (${response.status}): ${(await response.text()).slice(0, 300)}`);
-        }
-        sent += 1;
-      } catch (error) {
-        console.error(`Pengiriman pengingat ${record.partner_name} gagal:`, error);
+  for (let index = 0; index < dueRecords.length; index += 5) {
+    const batch = dueRecords.slice(index, index + 5);
+    const claimed: PartnershipReminder[] = [];
+    for (const record of batch) {
+      if (await updatePartnershipScheduleClaim(env, record, today, `${time.slice(0, 5)}:00`)) {
+        claimed.push(record);
       }
+    }
+    if (!claimed.length) continue;
+
+    try {
+      const response = await fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: "969 Resto",
+          content: partnershipBatchReminderMessage(claimed, workerRoleId, recruitRoleId),
+          allowed_mentions: { parse: [], roles: [workerRoleId, recruitRoleId] }
+        }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) {
+        throw new Error(`Discord menolak pengingat kerjasama (${response.status}): ${(await response.text()).slice(0, 300)}`);
+      }
+      sent += claimed.length;
+    } catch (error) {
+      console.error(`Pengiriman pengingat kerjasama gagal:`, error);
     }
   }
 
