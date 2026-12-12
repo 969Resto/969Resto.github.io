@@ -41,7 +41,7 @@
       <div>
         <p class="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-rose-300">Operasional Resto</p>
         <h2 class="font-luxury text-2xl font-bold text-slate-100 sm:text-3xl">Data Kerjasama</h2>
-        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">Kelola periode kerjasama dan kebutuhan pengiriman, lalu kirim pengingat ke channel Chat Resto.</p>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">Kelola periode kerjasama, kebutuhan pengiriman, dan pengingat otomatis harian ke channel Chat Resto.</p>
       </div>
       <button id="btnAddPartnership" type="button" class="primary-button"><i class="fa-solid fa-plus"></i><span>Tambah Kerjasama</span></button>
     </section>
@@ -73,13 +73,14 @@
         </div>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[900px] border-collapse text-left text-xs text-slate-300">
+        <table class="w-full min-w-[1080px] border-collapse text-left text-xs text-slate-300">
           <thead class="bg-amber-950/30 text-[10px] uppercase tracking-wider text-amber-300">
             <tr class="border-b border-amber-900/40">
               <th class="px-4 py-4"><span class="sr-only">Pilih</span></th>
               <th class="px-5 py-4">Partner & Catatan</th>
               <th class="px-5 py-4">Periode</th>
               <th class="px-5 py-4">Pengiriman</th>
+              <th class="px-5 py-4">Pengingat Otomatis</th>
               <th class="px-5 py-4">Status</th>
               <th class="px-5 py-4 text-right">Aksi</th>
             </tr>
@@ -111,6 +112,26 @@
       <div class="mt-6 flex justify-end gap-2">
         <button id="btnCancelModal" type="button" class="secondary-button">Batal</button>
         <button id="btnSavePartnership" type="submit" class="primary-button"><i class="fa-solid fa-floppy-disk"></i><span>Simpan Kerjasama</span></button>
+      </div>
+    </form>
+  </div>
+
+  <div id="scheduleModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
+    <form id="scheduleForm" class="form-panel action-confirm-panel">
+      <div class="mb-5 flex items-start justify-between border-b border-amber-900/30 pb-4">
+        <div><h3 id="scheduleModalTitle" class="font-luxury text-lg font-bold text-amber-100">Pengingat Otomatis</h3><p id="schedulePartnerName" class="mt-1 text-xs text-slate-400"></p></div>
+        <button id="btnCloseScheduleModal" type="button" class="icon-button" aria-label="Tutup pengaturan pengingat"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input id="schedulePartnershipId" type="hidden">
+      <label class="form-label">Jam pengiriman setiap hari (WIB)<input id="scheduleTime" type="time" required class="form-input"></label>
+      <label class="mt-4 flex cursor-pointer items-center gap-3 text-sm font-semibold text-slate-200">
+        <input id="scheduleEnabled" type="checkbox" class="partnership-checkbox">
+        Aktifkan pengiriman otomatis setiap hari
+      </label>
+      <p class="mt-3 text-xs leading-relaxed text-slate-400">Pengingat dikirim ke Chat Resto pada jam yang dipilih. Pengiriman otomatis berhenti saat kerjasama tidak aktif atau tanggal selesai terlewati.</p>
+      <div class="mt-6 flex justify-end gap-2">
+        <button id="btnCancelScheduleModal" type="button" class="secondary-button">Batal</button>
+        <button id="btnSaveSchedule" type="submit" class="primary-button"><i class="fa-solid fa-floppy-disk"></i><span>Simpan Jadwal</span></button>
       </div>
     </form>
   </div>
@@ -231,13 +252,15 @@
           <td class="px-5 py-4 align-top"><strong class="block text-sm font-semibold text-slate-100">${escapeHtml(item.partner_name)}</strong><span class="mt-1 block max-w-sm whitespace-pre-wrap text-[11px] leading-relaxed text-slate-500">${escapeHtml(item.notes || 'Tidak ada catatan')}</span></td>
           <td class="whitespace-nowrap px-5 py-4 align-top text-slate-300">${escapeHtml(formatDate(item.starts_on))}<span class="mx-1 text-slate-600">-</span>${escapeHtml(formatDate(item.ends_on))}</td>
           <td class="max-w-xs px-5 py-4 align-top">${item.delivery_required ? `<span class="font-semibold text-amber-200">${escapeHtml(item.package_range ? `${item.package_range} paket` : 'Jumlah paket belum dicatat')}</span><span class="mt-1 block whitespace-pre-wrap leading-relaxed text-slate-400">${escapeHtml(item.delivery_schedule)}</span>` : '<span class="text-slate-500">Tidak perlu</span>'}</td>
+          <td class="px-5 py-4 align-top"><span class="block font-semibold ${item.reminder_enabled ? 'text-emerald-300' : 'text-slate-500'}">${item.reminder_enabled ? 'ON' : 'OFF'}</span><span class="mt-1 block text-slate-400">${item.reminder_time ? `${escapeHtml(String(item.reminder_time).slice(0, 5))} WIB` : 'Belum diatur'}</span></td>
           <td class="px-5 py-4 align-top"><span class="status-badge status-${escapeHtml(item.status)}">${escapeHtml(statusLabels[item.status] || item.status)}</span></td>
           <td class="px-5 py-4 align-top"><div class="flex justify-end gap-1.5">
+            <button type="button" data-action="schedule" data-id="${escapeHtml(item.id)}" class="row-action" title="Atur pengingat otomatis" aria-label="Atur pengingat otomatis ${escapeHtml(item.partner_name)}"><i class="fa-regular fa-clock"></i></button>
             <button type="button" data-action="remind" data-id="${escapeHtml(item.id)}" class="row-action remind-action" title="Kirim pengingat ke Chat Resto" aria-label="Kirim pengingat ${escapeHtml(item.partner_name)}" ${item.status !== 'active' ? 'disabled' : ''}><i class="fa-brands fa-discord"></i></button>
             <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" class="row-action" title="Edit kerjasama" aria-label="Edit ${escapeHtml(item.partner_name)}"><i class="fa-solid fa-pen"></i></button>
             <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" class="row-action delete-action" title="Hapus kerjasama" aria-label="Hapus ${escapeHtml(item.partner_name)}"><i class="fa-solid fa-trash"></i></button>
           </div></td>
-        </tr>`).join('') : '<tr><td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500">Tidak ada data kerjasama yang cocok.</td></tr>';
+        </tr>`).join('') : '<tr><td colspan="7" class="px-5 py-12 text-center text-sm text-slate-500">Tidak ada data kerjasama yang cocok.</td></tr>';
     }
     async function loadPartnerships() {
       setPageStatus('Memuat data kerjasama...');
@@ -254,6 +277,12 @@
     }
     function setModal(open) {
       const modal = document.getElementById('partnershipModal');
+      modal.classList.toggle('hidden', !open);
+      modal.classList.toggle('flex', open);
+      document.body.classList.toggle('overflow-hidden', open);
+    }
+    function setScheduleModal(open) {
+      const modal = document.getElementById('scheduleModal');
       modal.classList.toggle('hidden', !open);
       modal.classList.toggle('flex', open);
       document.body.classList.toggle('overflow-hidden', open);
@@ -312,6 +341,9 @@
     document.getElementById('btnCloseModal').addEventListener('click', () => setModal(false));
     document.getElementById('btnCancelModal').addEventListener('click', () => setModal(false));
     document.getElementById('partnershipModal').addEventListener('click', event => { if (event.target.id === 'partnershipModal') setModal(false); });
+    document.getElementById('btnCloseScheduleModal').addEventListener('click', () => setScheduleModal(false));
+    document.getElementById('btnCancelScheduleModal').addEventListener('click', () => setScheduleModal(false));
+    document.getElementById('scheduleModal').addEventListener('click', event => { if (event.target.id === 'scheduleModal') setScheduleModal(false); });
     document.getElementById('deliveryRequired').addEventListener('change', updateDeliveryField);
     document.getElementById('searchPartnership').addEventListener('input', renderPartnerships);
     document.getElementById('statusFilter').addEventListener('change', renderPartnerships);
@@ -403,12 +435,44 @@
       }
     });
 
+    document.getElementById('scheduleForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = document.getElementById('btnSaveSchedule');
+      const originalLabel = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menyimpan...</span>';
+      try {
+        await callAdminFunction({
+          action: 'save_partnership_schedule',
+          id: document.getElementById('schedulePartnershipId').value,
+          enabled: document.getElementById('scheduleEnabled').checked,
+          time: document.getElementById('scheduleTime').value
+        });
+        setScheduleModal(false);
+        setPageStatus('Jadwal pengingat otomatis berhasil disimpan.');
+        await loadPartnerships();
+      } catch (error) {
+        setPageStatus(error.message, true);
+      } finally {
+        button.disabled = false;
+        button.innerHTML = originalLabel;
+      }
+    });
+
     document.getElementById('partnershipBody').addEventListener('click', async event => {
       const button = event.target.closest('button[data-action]');
       if (!button || button.disabled) return;
       const item = partnerships.find(entry => entry.id === button.dataset.id);
       if (!item) return;
       if (button.dataset.action === 'edit') openEditPartnership(item);
+      if (button.dataset.action === 'schedule') {
+        document.getElementById('schedulePartnershipId').value = item.id;
+        document.getElementById('schedulePartnerName').textContent = item.partner_name;
+        document.getElementById('scheduleEnabled').checked = item.reminder_enabled === true;
+        document.getElementById('scheduleTime').value = item.reminder_time ? String(item.reminder_time).slice(0, 5) : '09:00';
+        setScheduleModal(true);
+        document.getElementById('scheduleTime').focus();
+      }
       if (button.dataset.action === 'delete' && await showActionConfirm({
         title: 'Hapus Kerjasama',
         message: `Data kerjasama ${item.partner_name} akan dihapus permanen.`,

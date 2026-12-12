@@ -634,6 +634,50 @@ serve(async (request) => {
       return jsonResponse({ data: await databaseResponse.json() }, 200, origin);
     }
 
+    if (input && typeof input === "object" && (input as Record<string, unknown>).action === "save_partnership_schedule") {
+      const requestData = input as Record<string, unknown>;
+      if (!isUuid(requestData.id)) return jsonResponse({ error: "ID kerjasama tidak valid." }, 400, origin);
+      if (typeof requestData.enabled !== "boolean") {
+        return jsonResponse({ error: "Status pengingat otomatis tidak valid." }, 400, origin);
+      }
+      const time = typeof requestData.time === "string" ? requestData.time : "";
+      if (requestData.enabled && !time) {
+        return jsonResponse({ error: "Jam pengiriman wajib diisi saat pengingat otomatis aktif." }, 400, origin);
+      }
+      if (time && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+        return jsonResponse({ error: "Pilih jam pengiriman yang valid." }, 400, origin);
+      }
+
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!serviceRoleKey) return jsonResponse({ error: "Konfigurasi database kerjasama belum lengkap." }, 500, origin);
+
+      const endpoint = new URL(`${supabaseUrl}/rest/v1/restaurant_partnerships`);
+      endpoint.searchParams.set("id", `eq.${requestData.id}`);
+      const databaseResponse = await fetch(endpoint, {
+        method: "PATCH",
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=representation"
+        },
+        body: JSON.stringify({
+          reminder_enabled: requestData.enabled,
+          reminder_time: time ? `${time}:00` : null
+        }),
+        redirect: "error"
+      });
+      if (!databaseResponse.ok) {
+        console.error("Partnership schedule save failed:", await databaseResponse.text());
+        return jsonResponse({ error: "Database menolak penyimpanan jadwal pengingat." }, 502, origin);
+      }
+      const updatedRecords: unknown = await databaseResponse.json();
+      if (!Array.isArray(updatedRecords) || !updatedRecords.length) {
+        return jsonResponse({ error: "Data kerjasama tidak ditemukan." }, 404, origin);
+      }
+      return jsonResponse({ success: true }, 200, origin);
+    }
+
     if (input && typeof input === "object" && (input as Record<string, unknown>).action === "save_partnership") {
       const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
       if (!serviceRoleKey) return jsonResponse({ error: "Konfigurasi database kerjasama belum lengkap." }, 500, origin);

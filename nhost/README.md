@@ -52,4 +52,14 @@ The `send-discord` Supabase Edge Function verifies Nhost sessions against Hasura
 
 ## Restaurant Partnerships
 
-Run `supabase/migrations/20261001_restaurant_partnerships.sql`, `supabase/migrations/20261002_restaurant_partnership_package_count.sql`, and `supabase/migrations/20261002_restaurant_partnership_package_range.sql` in the Supabase SQL editor, then deploy the updated Edge Function with `supabase functions deploy send-discord`. The function uses `SUPABASE_SERVICE_ROLE_KEY` for partnership data and sends manual reminders to the `DISCORD_CHAT_RESTO_WEBHOOK_URL` secret. Batch reminders also require the Discord role IDs in the `DISCORD_WORKER_ROLE_ID` and `DISCORD_RECRUIT_ROLE_ID` Supabase function secrets so the message can mention the correct roles. Browser access still requires an Nhost `attendance_admin` session.
+Run `supabase/migrations/20261001_restaurant_partnerships.sql`, `supabase/migrations/20261002_restaurant_partnership_package_count.sql`, `supabase/migrations/20261002_restaurant_partnership_package_range.sql`, and `supabase/migrations/20261212120000_partnership_reminder_schedule.sql` in the Supabase SQL editor, then deploy the updated Edge Function with `supabase functions deploy send-discord`. The function uses `SUPABASE_SERVICE_ROLE_KEY` for partnership data and sends manual reminders to the `DISCORD_CHAT_RESTO_WEBHOOK_URL` secret. Batch reminders also require the Discord role IDs in the `DISCORD_WORKER_ROLE_ID` and `DISCORD_RECRUIT_ROLE_ID` Supabase function secrets so the message can mention the correct roles. Browser access still requires an Nhost `attendance_admin` session.
+
+Automatic partnership reminders are sent daily at each partnership's selected WIB time while its status is active and its end date has not passed. The Cloudflare `logduty` Worker must be deployed with these secrets (use `npx wrangler secret put <NAME>` from `workers/logduty` and enter the value when prompted):
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `DISCORD_CHAT_RESTO_WEBHOOK_URL`
+- `DISCORD_WORKER_ROLE_ID`
+- `DISCORD_RECRUIT_ROLE_ID`
+
+Use the corresponding values already configured for the Supabase Edge Function. Keep secrets in the Cloudflare dashboard/secret store, not in source files. Then deploy the Worker from `workers/logduty` with `npm run deploy`; its once-per-minute Cron Trigger checks partnership schedules, while the existing duty-history sync continues every 15 minutes. The admin page's ON/OFF setting and delivery time are stored in Supabase.

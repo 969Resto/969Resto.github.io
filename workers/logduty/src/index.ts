@@ -21,6 +21,11 @@ interface Env {
   DISCORD_BOT_TOKEN: string;
   DISCORD_DUTY_CHANNEL_ID: string;
   DUTY_TIMEZONE_OFFSET_MINUTES: string;
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  DISCORD_CHAT_RESTO_WEBHOOK_URL?: string;
+  DISCORD_WORKER_ROLE_ID?: string;
+  DISCORD_RECRUIT_ROLE_ID?: string;
 }
 
 interface ExecutionContext {
@@ -29,6 +34,19 @@ interface ExecutionContext {
 
 interface ScheduledController {
   cron: string;
+  scheduledTime: number;
+}
+
+interface PartnershipReminder {
+  id: string;
+  partner_name: string;
+  starts_on: string;
+  ends_on: string;
+  delivery_required: boolean;
+  delivery_schedule: string;
+  package_range: string | null;
+  notes: string;
+  reminder_last_sent_on: string | null;
 }
 
 interface DiscordMessage {
@@ -347,6 +365,163 @@ function getWeekBounds(value: unknown) {
   return { start: value, end: end.toISOString().slice(0, 10) };
 }
 
+function getJakartaDateTime(timestamp: number) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date(timestamp));
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return {
+    date: `${values.year}-${values.month}-${values.day}`,
+    time: `${values.hour}:${values.minute}:00`
+  };
+}
+
+function partnershipReminderMessage(record: PartnershipReminder, workerRoleId: string, recruitRoleId: string) {
+  const start = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" })
+    .format(new Date(`${record.starts_on}T00:00:00Z`));
+  const end = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" })
+    .format(new Date(`${record.ends_on}T00:00:00Z`));
+  const delivery = record.delivery_required
+    ? `Diperlukan: ${record.delivery_schedule}`
+    : "Tidak ada pengiriman untuk kerjasama ini.";
+  const packageCount = record.delivery_required
+    ? record.package_range === null ? "Jumlah paket belum dicatat" : `${record.package_range} paket`
+    : "-";
+  const notes = record.notes.length > 900 ? `${record.notes.slice(0, 897)}...` : record.notes;
+
+  return [
+    "🔔 **PENGINGAT KERJASAMA RESTO**",
+    `<@&${workerRoleId}> <@&${recruitRoleId}>`,
+    `**${record.partner_name}**`,
+    `Periode: ${start} - ${end}`,
+    `Pengiriman: ${delivery}`,
+    `Total paket: ${packageCount}`,
+    notes ? `Catatan: ${notes}` : ""
+  ].filter(Boolean).join("\n");
+}
+
+async function updatePartnershipScheduleClaim(
+  env: Env,
+  record: PartnershipReminder,
+  today: string,
+  time: string,
+  lastSentOn: string | null | undefined
+) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error("Konfigurasi Supabase Worker belum lengkap.");
+  }
+  const endpoint = new URL(`${env.SUPABASE_URL}/rest/v1/restaurant_partnerships`);
+  endpoint.searchParams.set("id", `eq.${record.id}`);
+  endpoint.searchParams.set("reminder_enabled", "eq.true");
+  endpoint.searchParams.set("status", "eq.active");
+  endpoint.searchParams.set("ends_on", `gte.${today}`);
+  endpoint.searchParams.set("reminder_time", `lte.${time}`);
+  if (lastSentOn === undefined) {
+    endpoint.searchParams.set("or", `(reminder_last_sent_on.is.null,reminder_last_sent_on.neq.${today})`);
+  } else {
+    endpoint.searchParams.set("reminder_last_sent_on", `eq.${today}`);
+  }
+  const response = await fetch(endpoint, {
+    method: "PATCH",
+    headers: {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify({ reminder_last_sent_on: lastSentOn === undefined ? today : lastSentOn }),
+    signal: AbortSignal.timeout(10000),
+    redirect: "error"
+  });
+  if (!response.ok) {
+    throw new Error(`Klaim pengingat kerjasama gagal (${response.status}): ${(await response.text()).slice(0, 300)}`);
+  }
+  const updated = await response.json() as Array<{ id: string }>;
+  return updated.length > 0;
+}
+
+async function sendDuePartnershipReminders(env: Env, scheduledTime: number) {
+  const supabaseUrl = env.SUPABASE_URL;
+  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  const webhookUrl = env.DISCORD_CHAT_RESTO_WEBHOOK_URL;
+  const workerRoleId = env.DISCORD_WORKER_ROLE_ID;
+  const recruitRoleId = env.DISCORD_RECRUIT_ROLE_ID;
+  if (!supabaseUrl || !serviceRoleKey || !webhookUrl || !workerRoleId || !recruitRoleId) {
+    throw new Error("Jadwal pengingat belum dikonfigurasi. Isi secret Supabase dan Discord pada Worker logduty.");
+  }
+  if (
+    !/^\d{17,20}$/.test(workerRoleId) ||
+    !/^\d{17,20}$/.test(recruitRoleId)
+  ) {
+    throw new Error("ID role Discord Worker atau Recruit tidak valid.");
+  }
+
+  const webhook = new URL(webhookUrl);
+  if (webhook.protocol !== "https:" || !["discord.com", "discordapp.com"].includes(webhook.hostname)) {
+    throw new Error("URL webhook Chat Resto tidak valid.");
+  }
+
+  const { date: today, time } = getJakartaDateTime(scheduledTime);
+  const endpoint = new URL(`${supabaseUrl}/rest/v1/restaurant_partnerships`);
+  endpoint.searchParams.set("select", "id,partner_name,starts_on,ends_on,delivery_required,delivery_schedule,package_range,notes,reminder_last_sent_on");
+  endpoint.searchParams.set("status", "eq.active");
+  endpoint.searchParams.set("reminder_enabled", "eq.true");
+  endpoint.searchParams.set("reminder_time", `lte.${time}`);
+  endpoint.searchParams.set("ends_on", `gte.${today}`);
+  endpoint.searchParams.set("or", `(reminder_last_sent_on.is.null,reminder_last_sent_on.neq.${today})`);
+  const recordsResponse = await fetch(endpoint, {
+    headers: {
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`
+    },
+    signal: AbortSignal.timeout(10000),
+    redirect: "error"
+  });
+  if (!recordsResponse.ok) {
+    throw new Error(`Pembacaan jadwal kerjasama gagal (${recordsResponse.status}): ${(await recordsResponse.text()).slice(0, 300)}`);
+  }
+  const records = await recordsResponse.json() as PartnershipReminder[];
+  let sent = 0;
+
+  for (const record of records) {
+    const claimed = await updatePartnershipScheduleClaim(env, record, today, time, undefined);
+    if (!claimed) continue;
+
+    try {
+      const response = await fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: "969 Resto",
+          content: partnershipReminderMessage(record, workerRoleId, recruitRoleId),
+          allowed_mentions: { parse: [], roles: [workerRoleId, recruitRoleId] }
+        }),
+        signal: AbortSignal.timeout(10000),
+        redirect: "error"
+      });
+      if (!response.ok) {
+        throw new Error(`Discord menolak pengingat ${record.partner_name} (${response.status}): ${(await response.text()).slice(0, 300)}`);
+      }
+      sent += 1;
+    } catch (error) {
+      try {
+        await updatePartnershipScheduleClaim(env, record, today, time, record.reminder_last_sent_on);
+      } catch (releaseError) {
+        console.error(`Klaim pengingat ${record.id} tidak dapat dilepas:`, releaseError);
+      }
+      console.error(`Pengiriman pengingat ${record.partner_name} gagal:`, error);
+    }
+  }
+
+  if (sent) console.log(`Pengingat kerjasama terkirim: ${sent} (${today} ${time} WIB).`);
+}
+
 async function loadWeeklyReport(request: Request, env: Env) {
   const authorization = request.headers.get("Authorization");
   if (!authorization?.startsWith("Bearer ") || !await verifyNhostAdmin(authorization)) {
@@ -412,13 +587,17 @@ const worker = {
     }
   },
 
-  async scheduled(_controller: ScheduledController, env: Env, context: ExecutionContext) {
-    context.waitUntil(syncDiscordHistory(env).then(result => {
-      console.log("Sinkronisasi Log Duty selesai:", JSON.stringify(result));
-    }).catch(error => {
-      console.error("Sinkronisasi Log Duty gagal:", error);
-      throw error;
+  async scheduled(controller: ScheduledController, env: Env, context: ExecutionContext) {
+    context.waitUntil(sendDuePartnershipReminders(env, controller.scheduledTime).catch(error => {
+      console.error("Pemeriksaan jadwal pengingat kerjasama gagal:", error);
     }));
+    if (new Date(controller.scheduledTime).getUTCMinutes() % 15 === 0) {
+      context.waitUntil(syncDiscordHistory(env).then(result => {
+        console.log("Sinkronisasi Log Duty selesai:", JSON.stringify(result));
+      }).catch(error => {
+        console.error("Sinkronisasi Log Duty gagal:", error);
+      }));
+    }
   }
 };
 
