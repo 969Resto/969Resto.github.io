@@ -436,8 +436,7 @@ async function updatePartnershipScheduleClaim(
       Prefer: "return=representation"
     },
     body: JSON.stringify({ reminder_last_sent_on: lastSentOn === undefined ? today : lastSentOn }),
-    signal: AbortSignal.timeout(10000),
-    redirect: "error"
+    signal: AbortSignal.timeout(10000)
   });
   if (!response.ok) {
     throw new Error(`Klaim pengingat kerjasama gagal (${response.status}): ${(await response.text()).slice(0, 300)}`);
@@ -480,8 +479,7 @@ async function sendDuePartnershipReminders(env: Env, scheduledTime: number) {
       apikey: serviceRoleKey,
       Authorization: `Bearer ${serviceRoleKey}`
     },
-    signal: AbortSignal.timeout(10000),
-    redirect: "error"
+    signal: AbortSignal.timeout(10000)
   });
   if (!recordsResponse.ok) {
     throw new Error(`Pembacaan jadwal kerjasama gagal (${recordsResponse.status}): ${(await recordsResponse.text()).slice(0, 300)}`);
@@ -502,8 +500,7 @@ async function sendDuePartnershipReminders(env: Env, scheduledTime: number) {
           content: partnershipReminderMessage(record, workerRoleId, recruitRoleId),
           allowed_mentions: { parse: [], roles: [workerRoleId, recruitRoleId] }
         }),
-        signal: AbortSignal.timeout(10000),
-        redirect: "error"
+        signal: AbortSignal.timeout(10000)
       });
       if (!response.ok) {
         throw new Error(`Discord menolak pengingat ${record.partner_name} (${response.status}): ${(await response.text()).slice(0, 300)}`);
