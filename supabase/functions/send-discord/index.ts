@@ -339,7 +339,7 @@ function partnershipReminderText(value: unknown) {
   const packageCount = record.delivery_required
     ? record.package_range === null ? "Jumlah paket belum dicatat" : `${record.package_range} paket`
     : "-";
-  const notes = record.notes.length > 900 ? `${record.notes.slice(0, 897)}...` : record.notes;
+  const notes = record.notes;
 
   return [
     "🔔 **PENGINGAT KERJASAMA RESTO**",
@@ -365,11 +365,11 @@ function partnershipBatchReminderText(records: unknown[]) {
     const end = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${record.ends_on}T00:00:00Z`));
     const delivery = record.delivery_required ? record.delivery_schedule.slice(0, 70) : "Tidak perlu pengiriman";
     const packageCount = record.delivery_required ? record.package_range === null ? "Belum dicatat" : `${record.package_range} paket` : "-";
-    const notes = record.notes ? record.notes.slice(0, 60) : "-";
+    const notes = record.notes || "-";
     lines.push(`${index + 1}. **${record.partner_name.slice(0, 70)}** (${start} - ${end})`);
     lines.push(`Pengiriman: ${delivery}${record.delivery_required && record.delivery_schedule.length > 70 ? "..." : ""}`);
     lines.push(`Total paket: ${packageCount}`);
-    lines.push(`Catatan: ${notes}${record.notes.length > 60 ? "..." : ""}`);
+    lines.push(`Catatan: ${notes}`);
     lines.push("");
   });
 

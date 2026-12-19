@@ -396,7 +396,7 @@ function partnershipReminderMessage(record: PartnershipReminder, workerRoleId: s
   const packageCount = record.delivery_required
     ? record.package_range === null ? "Jumlah paket belum dicatat" : `${record.package_range} paket`
     : "-";
-  const notes = record.notes.length > 900 ? `${record.notes.slice(0, 897)}...` : record.notes;
+  const notes = record.notes;
 
   return [
     "🔔 **PENGINGAT KERJASAMA RESTO**",
@@ -425,12 +425,12 @@ function partnershipBatchReminderMessage(records: PartnershipReminder[], workerR
     const packageCount = record.delivery_required
       ? record.package_range === null ? "Belum dicatat" : `${record.package_range} paket`
       : "-";
-    const notes = record.notes ? record.notes.slice(0, 60) : "-";
+    const notes = record.notes || "-";
 
     lines.push(`${index + 1}. **${record.partner_name.slice(0, 70)}** (${start} - ${end})`);
     lines.push(`Pengiriman: ${delivery}${record.delivery_required && record.delivery_schedule.length > 70 ? "..." : ""}`);
     lines.push(`Total paket: ${packageCount}`);
-    lines.push(`Catatan: ${notes}${record.notes.length > 60 ? "..." : ""}`);
+    lines.push(`Catatan: ${notes}`);
     lines.push("");
   });
 
