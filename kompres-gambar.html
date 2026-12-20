@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080303" />
+  <title>Kompres Gambar PNG - 969 Resto</title>
+  <link rel="icon" type="image/png" href="Invoice/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="kompres-gambar.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Kembali ke beranda 969 Resto">
+      <img src="Invoice/logo.png" alt="" />
+      <span><strong>969 RESTO</strong><small>Kompres Gambar</small></span>
+    </a>
+    <nav class="header-links" aria-label="Navigasi utama">
+      <span class="current-page">Kompres PNG</span>
+      <a class="back-link" href="./">Beranda</a>
+    </nav>
+  </header>
+
+  <main class="editor-layout">
+    <aside class="editor-sidebar" aria-label="Pengaturan gambar">
+      <div class="upload-tools">
+        <button class="add-image-button" id="add-image-button" type="button" aria-label="Pilih gambar PNG">
+          <span aria-hidden="true">+</span>
+        </button>
+        <button class="icon-button" id="remove-image-button" type="button" aria-label="Hapus gambar" disabled>
+          Hapus
+        </button>
+        <input id="image-file" type="file" accept="image/png,.png" hidden />
+        <p>Format PNG</p>
+        <p class="source-filename" id="source-filename">Belum ada gambar</p>
+      </div>
+
+      <div class="settings-scroll">
+        <section class="settings-section">
+          <h1>Pengaturan Ukuran</h1>
+          <div class="setting-tabs" aria-label="Mode pengaturan ukuran">
+            <span class="active-tab">Berdasarkan Dimensi</span>
+            <span>px</span>
+          </div>
+          <div class="dimension-fields">
+            <label>
+              <span>Lebar</span>
+              <input id="width-input" type="number" min="1" step="1" placeholder="Lebar" inputmode="numeric" disabled />
+            </label>
+            <label>
+              <span>Tinggi</span>
+              <input id="height-input" type="number" min="1" step="1" placeholder="Tinggi" inputmode="numeric" disabled />
+            </label>
+          </div>
+          <label class="checkbox-label">
+            <input id="lock-ratio" type="checkbox" checked disabled />
+            <span>Kunci rasio aspek</span>
+          </label>
+        </section>
+
+        <section class="settings-section export-settings">
+          <h2>Pengaturan Ekspor</h2>
+          <label class="field-label" for="target-size">Ukuran Berkas Target</label>
+          <div class="target-input">
+            <input id="target-size" type="number" min="0" max="10000" value="0" inputmode="numeric" />
+            <span>KB</span>
+          </div>
+          <p class="help-text">0 berarti tanpa batas ukuran file: dimensi pilihan dipertahankan dan PNG dikompres. Isi target KB untuk membatasi ukuran; dimensi akan diperkecil bila perlu.</p>
+          <label class="field-label format-label" for="output-format">Simpan Gambar Sebagai</label>
+          <select id="output-format" disabled>
+            <option>PNG (transparansi terjaga)</option>
+          </select>
+        </section>
+      </div>
+
+      <div class="sidebar-footer">
+        <p class="status" id="status" role="status" aria-live="polite">Pilih gambar untuk mulai.</p>
+        <button class="export-button" id="export-button" type="button" disabled>
+          Ekspor PNG <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </aside>
+
+    <section class="workspace" aria-label="Pratinjau gambar">
+      <div class="workspace-toolbar">
+        <span>Pratinjau</span>
+        <span>Diproses lokal di browser</span>
+      </div>
+      <div class="workspace-canvas" id="workspace">
+        <div class="workspace-empty" id="workspace-empty">
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <strong>Tambahkan gambar PNG</strong>
+          <span>Pilih gambar atau seret dan jatuhkan di area ini</span>
+          <button class="browse-button" id="browse-button" type="button">Pilih Gambar</button>
+        </div>
+
+        <article class="canvas-card" id="canvas-card" hidden>
+          <div class="canvas-stage">
+            <img id="result-preview" alt="Pratinjau PNG" />
+            <div class="image-actions">
+              <button id="replace-image-button" type="button" aria-label="Ganti gambar">Ganti</button>
+              <button id="remove-preview-button" type="button" aria-label="Hapus gambar">×</button>
+            </div>
+          </div>
+          <div class="image-meta">
+            <div class="image-meta-top">
+              <strong id="preview-filename"></strong>
+              <a class="download-link" id="download-link" hidden download>Unduh PNG</a>
+            </div>
+            <div class="dimension-summary">
+              <span class="size-chip" id="original-dimensions">Asli</span>
+              <span class="size-arrow" aria-hidden="true">→</span>
+              <span class="size-chip result-chip" id="output-dimensions">—</span>
+              <span class="file-size" id="file-size"></span>
+            </div>
+          </div>
+        </article>
+        <p class="workspace-hint" id="workspace-hint">PNG transparan didukung · Gambar tidak diunggah</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- UPNG.js by Photopea (2017) and Pako by Vitaly Puzrin & Andrei Tuputcyn (2014-2017), MIT licensed. -->
+  <script src="https://cdn.jsdelivr.net/npm/pako@1.0.11/dist/pako.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/upng-js@2.1.0/UPNG.js"></script>
+  <script src="kompres-gambar.js"></script>
+</body>
+</html>
