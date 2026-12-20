@@ -1,3 +1,5 @@
+import { compressPng, readPngHeader } from "./shared/png-compressor.js";
+
 const fileInput = document.getElementById("image-file");
 const addImageButton = document.getElementById("add-image-button");
 const browseButton = document.getElementById("browse-button");
@@ -48,17 +50,6 @@ function decodeImage(url) {
     image.onerror = () => reject(new Error("Gambar tidak dapat dibuka."));
     image.src = url;
   });
-}
-
-function encodeCanvas(canvas, colorCount) {
-  if (!window.UPNG) {
-    throw new Error("Mesin kompresi PNG tidak termuat. Periksa koneksi internet lalu muat ulang halaman.");
-  }
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Browser tidak mendukung pemrosesan gambar.");
-  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-  const encoded = window.UPNG.encode([pixels.data.buffer], canvas.width, canvas.height, colorCount);
-  return new Blob([encoded], { type: "image/png" });
 }
 
 function getOutputDimensions() {
@@ -150,17 +141,16 @@ async function loadImageFile(file) {
   showStatus("Membaca gambar…", false);
 
   try {
-    const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-    const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
-    if (!pngSignature.every((byte, index) => signature[index] === byte)) {
-      throw new Error("Pilih file PNG yang valid.");
-    }
+    const header = readPngHeader(new Uint8Array(await file.slice(0, 24).arrayBuffer()));
 
     const imageUrl = URL.createObjectURL(file);
     let keepImageUrl = false;
     try {
       const image = await decodeImage(imageUrl);
       if (runId !== currentRun) return;
+      if (image.naturalWidth !== header.width || image.naturalHeight !== header.height) {
+        throw new Error("Dimensi PNG tidak konsisten.");
+      }
 
       sourceFile = file;
       sourceImage = image;
@@ -195,95 +185,21 @@ async function loadImageFile(file) {
   }
 }
 
-function drawAtScale(image, canvas, width, height, scale) {
-  canvas.width = Math.max(1, Math.floor(width * scale));
-  canvas.height = Math.max(1, Math.floor(height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Browser tidak mendukung pemrosesan gambar.");
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = "high";
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-}
-
-async function makeOutput(file, image, width, height, targetBytes, runId) {
-  if (
-    Number.isFinite(targetBytes) &&
-    width === image.naturalWidth &&
-    height === image.naturalHeight &&
-    file.size <= targetBytes
-  ) {
-    return { blob: file, width, height };
+async function makeOutput(file, width, height, targetBytes, runId) {
+  if (!window.UPNG) {
+    throw new Error("Mesin kompresi PNG tidak termuat. Periksa koneksi internet lalu muat ulang halaman.");
   }
 
-  const canvas = document.createElement("canvas");
-  const colorCounts = [256, 128, 64, 32, 16];
-  const encodeAtScale = scale => {
-    drawAtScale(image, canvas, width, height, scale);
-    let smallest = null;
-    for (const colorCount of colorCounts) {
-      const blob = encodeCanvas(canvas, colorCount);
-      const candidate = {
-        blob,
-        scale,
-        width: canvas.width,
-        height: canvas.height
-      };
-      if (!smallest || blob.size < smallest.blob.size) smallest = candidate;
-      if (blob.size <= targetBytes) return candidate;
-    }
-    return smallest;
-  };
-
-  let scale = 1;
-  let tooLargeScale = null;
-  let best = null;
-
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    if (runId !== currentRun) return null;
-    const candidate = encodeAtScale(scale);
-    if (candidate.blob.size <= targetBytes) {
-      best = candidate;
-      break;
-    }
-
-    tooLargeScale = scale;
-    const nextScale = Math.max(1 / Math.max(width, height), scale * 0.88);
-    if (nextScale === scale) break;
-    scale = nextScale;
-  }
-
+  const input = new Uint8Array(await file.arrayBuffer());
   if (runId !== currentRun) return null;
-  if (best && tooLargeScale !== null) {
-    let lowScale = best.scale;
-    let highScale = tooLargeScale;
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      if (runId !== currentRun) return null;
-      const candidateScale = (lowScale + highScale) / 2;
-      const candidate = encodeAtScale(candidateScale);
-      if (candidate.blob.size <= targetBytes) {
-        lowScale = candidateScale;
-        best = candidate;
-      } else {
-        highScale = candidateScale;
-      }
-    }
-  }
+  const result = compressPng(input, { width, height, targetBytes }, window.UPNG);
+  if (runId !== currentRun) return null;
 
-  if (!best || best.blob.size > targetBytes) {
-    throw new Error("Target tidak tercapai. Coba ukuran KB yang lebih besar.");
-  }
-
-  if (
-    targetBytes === Number.POSITIVE_INFINITY &&
-    width === image.naturalWidth &&
-    height === image.naturalHeight &&
-    file.size <= best.blob.size
-  ) {
-    return { blob: file, width, height };
-  }
-
-  return { blob: best.blob, width: best.width, height: best.height };
+  return {
+    blob: new Blob([result.bytes], { type: "image/png" }),
+    width: result.width,
+    height: result.height
+  };
 }
 
 async function exportImage() {
@@ -331,7 +247,7 @@ async function exportImage() {
       showStatus("Sedang menyesuaikan dimensi dan ukuran file…", false);
     }
 
-    const result = await makeOutput(sourceFile, sourceImage, width, height, targetBytes, runId);
+    const result = await makeOutput(sourceFile, width, height, targetBytes, runId);
     if (!result || runId !== currentRun) return;
 
     revokeUrl(resultUrl);
