@@ -189,6 +189,8 @@ function normalizeHistoryRecord(value: unknown) {
 
   const record = value as Record<string, unknown>;
   const textFields = ["periode", "catatan", "nama_perangkum"] as const;
+  const ownerLabel = record.owner_label === undefined ? "Owner" : record.owner_label;
+  const kelompokLabel = record.kelompok_label === undefined ? "Kelompok" : record.kelompok_label;
   const numberFields = [
     "saldo",
     "saldo_pembagian",
@@ -200,14 +202,36 @@ function normalizeHistoryRecord(value: unknown) {
     "gaji_pokok",
     "total_gaji"
   ] as const;
+  const allocationVersion = record.allocation_version === undefined ? 0 : record.allocation_version;
+  if (allocationVersion !== 0 && allocationVersion !== 1 && allocationVersion !== 2) {
+    throw new Error("Versi pembagian riwayat tidak valid.");
+  }
+  const allocationNumber = (field: string, fallback: number) => {
+    if (record[field] === undefined && allocationVersion === 0) return fallback;
+    const amount = record[field];
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0) {
+      throw new Error("Data pembagian riwayat tidak valid.");
+    }
+    return amount;
+  };
+  const allocationFields = {
+    kelompok: allocationNumber("kelompok", 0),
+    operasional_percent: allocationNumber("operasional_percent", 60),
+    owner_percent: allocationNumber("owner_percent", 40),
+    kelompok_percent: allocationNumber("kelompok_percent", 0)
+  };
 
   if (
     typeof record.periode !== "string" || typeof record.catatan !== "string" ||
-    typeof record.nama_perangkum !== "string"
+    typeof record.nama_perangkum !== "string" ||
+    typeof ownerLabel !== "string" || typeof kelompokLabel !== "string"
   ) {
     throw new Error("Data riwayat tidak valid.");
   }
-  if (record.periode.length > 100 || record.catatan.length > 5000 || record.nama_perangkum.length > 200) {
+  if (
+    record.periode.length > 100 || record.catatan.length > 5000 || record.nama_perangkum.length > 200 ||
+    !ownerLabel.trim() || !kelompokLabel.trim() || ownerLabel.length > 50 || kelompokLabel.length > 50
+  ) {
     throw new Error("Panjang data riwayat melebihi batas.");
   }
 
@@ -215,6 +239,20 @@ function normalizeHistoryRecord(value: unknown) {
     if (typeof record[field] !== "number" || !Number.isFinite(record[field])) {
       throw new Error("Data angka riwayat tidak valid.");
     }
+  }
+
+  const percentages = [
+    allocationFields.operasional_percent,
+    allocationFields.owner_percent,
+    allocationFields.kelompok_percent
+  ];
+  if (
+    percentages.some((percentage) =>
+      percentage > 100 || Math.abs(percentage * 100 - Math.round(percentage * 100)) > 0.000001
+    ) ||
+    Math.abs(percentages.reduce((sum, percentage) => sum + percentage, 0) - 100) >= 0.001
+  ) {
+    throw new Error("Total persentase pembagian harus 100%.");
   }
 
   const fotoUrls = record.foto_urls;
@@ -230,7 +268,11 @@ function normalizeHistoryRecord(value: unknown) {
 
   return Object.fromEntries([
     ...textFields.map((field) => [field, record[field]]),
+    ["owner_label", ownerLabel.trim()],
+    ["kelompok_label", kelompokLabel.trim()],
     ...numberFields.map((field) => [field, record[field]]),
+    ...Object.entries(allocationFields),
+    ["allocation_version", allocationVersion],
     ["foto_urls", fotoUrls],
     ["foto_paths", fotoPaths]
   ]);
@@ -264,6 +306,8 @@ function normalizeFinancialSummary(value: unknown) {
     "kelompok_percent",
     "operasional_plus_kerjasama"
   ] as const;
+  const ownerLabel = record.owner_label === undefined ? "Owner" : record.owner_label;
+  const kelompokLabel = record.kelompok_label === undefined ? "Kelompok" : record.kelompok_label;
   const normalized: Record<string, string | number> = { report_date: reportDate };
   for (const field of numberFields) {
     const amount = record[field];
@@ -285,9 +329,18 @@ function normalizeFinancialSummary(value: unknown) {
     throw new Error("Total persentase pembagian harus 100%.");
   }
 
+  if (
+    typeof ownerLabel !== "string" || typeof kelompokLabel !== "string" ||
+    !ownerLabel.trim() || !kelompokLabel.trim() ||
+    ownerLabel.length > 50 || kelompokLabel.length > 50
+  ) {
+    throw new Error("Nama Owner dan Kelompok wajib diisi (maksimal 50 karakter).");
+  }
   if (typeof record.notes !== "string" || record.notes.length > 2000) {
     throw new Error("Catatan maksimal 2.000 karakter.");
   }
+  normalized.owner_label = ownerLabel.trim();
+  normalized.kelompok_label = kelompokLabel.trim();
   normalized.notes = record.notes;
   return normalized;
 }

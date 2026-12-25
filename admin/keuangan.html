@@ -142,6 +142,30 @@
             </div>
           </div>
 
+          <fieldset class="rounded-xl border border-amber-900/30 p-4">
+            <legend class="px-2 text-xs font-bold text-amber-300">Persentase Pembagian</legend>
+            <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label class="text-xs font-semibold text-amber-300">Nama Owner
+                <input type="text" id="ownerLabel" maxlength="50" required value="Owner" class="mt-1 block w-full rounded-xl border border-amber-500/30 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 focus:border-amber-400 focus:outline-none">
+              </label>
+              <label class="text-xs font-semibold text-violet-300">Nama Kelompok
+                <input type="text" id="kelompokLabel" maxlength="50" required value="Kelompok" class="mt-1 block w-full rounded-xl border border-violet-500/30 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 focus:border-violet-400 focus:outline-none">
+              </label>
+            </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label class="text-xs font-semibold text-blue-300">Operasional / Resto (%)
+                <input type="number" id="operasionalPercent" min="0" max="100" step="0.01" required value="60" class="mt-1 block w-full rounded-xl border border-blue-500/30 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 focus:border-blue-400 focus:outline-none">
+              </label>
+              <label class="text-xs font-semibold text-amber-300">Owner (%)
+                <input type="number" id="ownerPercent" min="0" max="100" step="0.01" required value="25" class="mt-1 block w-full rounded-xl border border-amber-500/30 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 focus:border-amber-400 focus:outline-none">
+              </label>
+              <label class="text-xs font-semibold text-violet-300">Kelompok (%)
+                <input type="number" id="kelompokPercent" min="0" max="100" step="0.01" required value="15" class="mt-1 block w-full rounded-xl border border-violet-500/30 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 focus:border-violet-400 focus:outline-none">
+              </label>
+            </div>
+            <p id="allocationStatus" class="mt-2 text-xs text-emerald-300" role="status" aria-live="polite">Total persentase: 100%</p>
+          </fieldset>
+
           <div>
             <label class="block text-xs font-bold text-amber-300 uppercase tracking-wider mb-1.5">Catatan Khusus / Note</label>
             <textarea id="catatan" rows="3" placeholder="Tulis catatan disini" class="w-full bg-slate-950/80 border border-amber-900/40 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none transition leading-relaxed"></textarea>
@@ -153,22 +177,26 @@
           </div>
 
           <!-- Quick Metrics Bar -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-            <div class="bg-black/40 border border-red-500/30 rounded-xl p-3 text-center">
-              <span class="text-[10px] uppercase font-bold text-red-400 block tracking-wider">Setoran (40%)</span>
-              <span id="quickSetoran" class="text-sm sm:text-base font-extrabold text-red-300">$0</span>
-            </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
             <div class="bg-black/40 border border-blue-500/30 rounded-xl p-3 text-center">
-              <span class="text-[10px] uppercase font-bold text-blue-400 block tracking-wider">Gaji Pokok (60%)</span>
-              <span id="quickGajiPokok" class="text-sm sm:text-base font-extrabold text-blue-300">$0</span>
+              <span class="text-[10px] uppercase font-bold text-blue-400 block tracking-wider">Operasional / Resto <span id="quickOperasionalPercent">60</span>%</span>
+              <span id="quickOperasional" class="text-sm sm:text-base font-extrabold text-blue-300">$0</span>
+            </div>
+            <div class="bg-black/40 border border-amber-500/30 rounded-xl p-3 text-center">
+              <span class="text-[10px] uppercase font-bold text-amber-400 block tracking-wider"><span id="quickOwnerLabel">Owner</span> <span id="quickOwnerPercent">25</span>%</span>
+              <span id="quickOwner" class="text-sm sm:text-base font-extrabold text-amber-300">$0</span>
+            </div>
+            <div class="bg-black/40 border border-violet-500/30 rounded-xl p-3 text-center">
+              <span class="text-[10px] uppercase font-bold text-violet-400 block tracking-wider"><span id="quickKelompokLabel">Kelompok</span> <span id="quickKelompokPercent">15</span>%</span>
+              <span id="quickKelompok" class="text-sm sm:text-base font-extrabold text-violet-300">$0</span>
             </div>
             <div class="bg-black/40 border border-amber-500/30 rounded-xl p-3 text-center">
               <span class="text-[10px] uppercase font-bold text-amber-400 block tracking-wider">Kerjasama</span>
               <span id="quickKerjasama" class="text-sm sm:text-base font-extrabold text-amber-300">$0</span>
             </div>
             <div class="bg-black/40 border border-emerald-500/30 rounded-xl p-3 text-center">
-              <span class="text-[10px] uppercase font-bold text-emerald-400 block tracking-wider">Total Akhir Gaji</span>
-              <span id="quickTotalGaji" class="text-sm sm:text-base font-extrabold text-emerald-300">$0</span>
+              <span class="text-[10px] uppercase font-bold text-emerald-400 block tracking-wider">Total Operasional + Kerjasama</span>
+              <span id="quickTotalOperasional" class="text-sm sm:text-base font-extrabold text-emerald-300">$0</span>
             </div>
           </div>
 
@@ -296,19 +324,23 @@
               <strong id="detailDitarik" class="history-detail-value"></strong>
             </div>
             <div class="history-detail-item history-detail-item--red">
-              <span class="history-detail-label text-red-400">Setoran (40%)</span>
+              <span id="detailOwnerLabel" class="history-detail-label text-red-400">Owner</span>
               <strong id="detailSetoran" class="history-detail-value text-red-300"></strong>
             </div>
             <div class="history-detail-item history-detail-item--blue">
-              <span class="history-detail-label text-blue-400">Gaji Pokok (60%)</span>
+              <span id="detailOperasionalLabel" class="history-detail-label text-blue-400">Operasional / Resto</span>
               <strong id="detailGajiPokok" class="history-detail-value text-blue-300"></strong>
+            </div>
+            <div class="history-detail-item history-detail-item--amber">
+              <span id="detailKelompokLabel" class="history-detail-label text-violet-400">Kelompok</span>
+              <strong id="detailKelompok" class="history-detail-value text-violet-300"></strong>
             </div>
             <div class="history-detail-item history-detail-item--amber">
               <span class="history-detail-label text-amber-400">Tambahan Kerjasama</span>
               <strong id="detailKerjasama" class="history-detail-value text-amber-300"></strong>
             </div>
             <div class="history-detail-item history-detail-item--emerald">
-              <span class="history-detail-label text-emerald-400">Total Akhir Gaji</span>
+              <span id="detailTotalLabel" class="history-detail-label text-emerald-400">Total Operasional + Kerjasama</span>
               <strong id="detailTotalGaji" class="history-detail-value text-emerald-300"></strong>
             </div>
             <div class="history-detail-item history-detail-item--amber sm:col-span-2">
@@ -390,7 +422,19 @@
     let selectedDiscordPhotos = [];
     let selectedDiscordPhotoUrls = [];
     const inputs = ['periode', 'saldoMingguan', 'saldoPembagian', 'modalDisimpan', 'reimburse', 'totalDitarik', 'kerjasama', 'catatan', 'namaPerangkum'];
+    const allocationInputIds = ['operasionalPercent', 'ownerPercent', 'kelompokPercent'];
+    const shareLabelInputIds = ['ownerLabel', 'kelompokLabel'];
     const fmt = (num) => '$' + Number(num || 0).toLocaleString('en-US');
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function formatDiscordLabel(value) {
+      return String(value).replace(/\\/g, '\\\\').replace(/([`*_~|])/g, '\\$1').replace(/@/g, '@\u200B');
+    }
 
     function formatDate(value) {
       if (!value) return '-';
@@ -447,6 +491,9 @@
         document.getElementById('modalDisimpan').value = Number(record.modal || 0).toLocaleString('id-ID');
         document.getElementById('reimburse').value = Number(record.reimburse || 0).toLocaleString('id-ID');
         document.getElementById('kerjasama').value = Number(record.kerjasama_pesanan || 0).toLocaleString('id-ID');
+        document.getElementById('ownerLabel').value = record.owner_label || 'Owner';
+        document.getElementById('kelompokLabel').value = record.kelompok_label || 'Kelompok';
+        updateAllocationStatus();
         updateLivePreview();
         status.textContent = `Data untuk ${formatDate(record.report_date)} berhasil dimuat.`;
         status.className = 'mt-1 text-[10px] text-emerald-300';
@@ -467,13 +514,54 @@
       const kerjasama = parseAmount('kerjasama');
       const catatan = document.getElementById('catatan').value;
       const namaPerangkum = document.getElementById('namaPerangkum').value.trim();
+      const ownerLabel = document.getElementById('ownerLabel').value.trim();
+      const kelompokLabel = document.getElementById('kelompokLabel').value.trim();
+      const operasionalPercent = Number(document.getElementById('operasionalPercent').value);
+      const ownerPercent = Number(document.getElementById('ownerPercent').value);
+      const kelompokPercent = Number(document.getElementById('kelompokPercent').value);
 
       const ditarik = Math.max(0, saldoPembagian - reimburse - modal);
-      const setoran = ditarik * 0.40;
-      const gajiPokok = ditarik * 0.60;
-      const totalGaji = gajiPokok + kerjasama;
+      const setoran = ditarik * ownerPercent / 100;
+      const gajiPokok = ditarik * operasionalPercent / 100;
+      const kelompok = ditarik * kelompokPercent / 100;
+      const totalOperasional = gajiPokok + kerjasama;
 
-      return { periode, saldo, saldoPembagian, modal, reimburse, ditarik, kerjasama, setoran, gajiPokok, totalGaji, catatan, namaPerangkum };
+      return {
+        periode, saldo, saldoPembagian, modal, reimburse, ditarik, kerjasama,
+        setoran, gajiPokok, kelompok, totalOperasional, operasionalPercent, ownerPercent,
+        kelompokPercent, ownerLabel, kelompokLabel, allocationVersion: 2, catatan, namaPerangkum
+      };
+    }
+
+    function updateAllocationStatus() {
+      const values = allocationInputIds.map(id => Number(document.getElementById(id).value));
+      const total = values.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0);
+      const percentagesValid = values.every(value => Number.isFinite(value) && value >= 0 && value <= 100) &&
+        values.every(value => Math.abs(value * 100 - Math.round(value * 100)) < 0.000001) &&
+        Math.abs(total - 100) < 0.001;
+      const ownerLabelValid = Boolean(document.getElementById('ownerLabel').value.trim());
+      const kelompokLabelValid = Boolean(document.getElementById('kelompokLabel').value.trim());
+      const isValid = percentagesValid && ownerLabelValid && kelompokLabelValid;
+      const status = document.getElementById('allocationStatus');
+      status.textContent = !percentagesValid
+        ? `Total persentase harus 100% (saat ini ${Number(total.toFixed(2))}%).`
+        : !ownerLabelValid || !kelompokLabelValid
+          ? 'Nama Owner dan Kelompok harus diisi.'
+          : `Total persentase: ${Number(total.toFixed(2))}%`;
+      status.className = `mt-2 text-xs ${isValid ? 'text-emerald-300' : 'text-rose-300'}`;
+      document.getElementById('kelompokPercent').setCustomValidity(percentagesValid ? '' : 'Total persentase pembagian harus 100%.');
+      document.getElementById('ownerLabel').setCustomValidity(ownerLabelValid ? '' : 'Nama Owner wajib diisi.');
+      document.getElementById('kelompokLabel').setCustomValidity(kelompokLabelValid ? '' : 'Nama Kelompok wajib diisi.');
+      return isValid;
+    }
+
+    function reportAllocationValidity() {
+      if (updateAllocationStatus()) return true;
+      const invalidInput = [...allocationInputIds, ...shareLabelInputIds]
+        .map(id => document.getElementById(id))
+        .find(input => !input.checkValidity());
+      invalidInput?.reportValidity();
+      return false;
     }
 
     function parseAmount(id) {
@@ -490,8 +578,40 @@
     function buildDiscordReport(d) {
       const pencatat = d.namaPerangkum || '[Mention Nama]';
       const catatan = d.catatan || 'Tidak ada catatan tambahan.';
+      const splitSection = d.allocationVersion === 0
+        ? `**II. SKEMA PEMBAGIAN HASIL**
+• **Bagian Setoran (40%)** ➔ \`${fmt(d.setoran)}\`
+• **Bagian Gaji Tim (60%)** ➔ \`${fmt(d.gajiPokok)}\`
+• **Pendapatan Tambahan** ➔ \`+${fmt(d.kerjasama)}\` *(Kerjasama & Penjualan Besar)*
 
-      return `### 💼 **LAPORAN KEUANGAN & PEMBAGIAN GAJI MINGGUAN**
+**III. TOTAL AKHIR PEMBAGIAN**
+🏛️ **Total Setoran (NSN)** ➔ **\` ${fmt(d.setoran)} \`**
+↳ *(Sharing profit 40% disetor penuh ke NSN)*
+👥 **Total Gaji & Bonus Tim** ➔ **\` ${fmt(d.totalGaji)} \`**
+↳ *(Rincian: Gaji Pokok ${fmt(d.gajiPokok)} + Bonus Tambahan ${fmt(d.kerjasama)})*`
+        : d.allocationVersion === 1
+          ? `**II. PEMBAGIAN HASIL**
+• **Operasional / Resto (${d.operasionalPercent}%)** ➔ \`${fmt(d.gajiPokok)}\`
+• **Owner (${d.ownerPercent}%)** ➔ \`${fmt(d.setoran)}\`
+• **Kelompok (${d.kelompokPercent}%)** ➔ \`${fmt(d.kelompok)}\`
+• **Tambahan Kerjasama** ➔ \`+${fmt(d.kerjasama)}\` *(bonus kelompok)*
+
+**III. RINGKASAN BAGIAN**
+🏪 **Total Operasional / Resto** ➔ **\` ${fmt(d.gajiPokok)} \`**
+👤 **Total Owner** ➔ **\` ${fmt(d.setoran)} \`**
+👥 **Total Kelompok + Bonus Kerjasama** ➔ **\` ${fmt(d.totalGaji)} \`**`
+          : `**II. PEMBAGIAN HASIL**
+• **Operasional / Resto (${d.operasionalPercent}%)** ➔ \`${fmt(d.gajiPokok)}\`
+• **${formatDiscordLabel(d.ownerLabel)} (${d.ownerPercent}%)** ➔ \`${fmt(d.setoran)}\`
+• **${formatDiscordLabel(d.kelompokLabel)} (${d.kelompokPercent}%)** ➔ \`${fmt(d.kelompok)}\`
+• **Tambahan Kerjasama** ➔ \`+${fmt(d.kerjasama)}\` *(ditambahkan ke Operasional / Resto)*
+
+**III. RINGKASAN BAGIAN**
+🏪 **Total Operasional / Resto + Kerjasama** ➔ **\` ${fmt(d.totalOperasional)} \`**
+👤 **Total ${formatDiscordLabel(d.ownerLabel)}** ➔ **\` ${fmt(d.setoran)} \`**
+👥 **Total ${formatDiscordLabel(d.kelompokLabel)}** ➔ **\` ${fmt(d.kelompok)} \`**`;
+
+      return `### 💼 **LAPORAN KEUANGAN & PEMBAGIAN MINGGUAN**
 \`Periode:\` ${d.periode || '[Isi Tanggal]'} │ \`Pencatat:\` ${pencatat}
 
 **I. ARUS KAS & PENGELUARAN**
@@ -503,18 +623,9 @@ Modal Disimpan   : -${fmt(d.modal)} (Bahan Baku & Kebutuhan Lain)
 ----------------------------------------------------
 Saldo Bersih     : ${fmt(d.ditarik)}
 \`\`\`
-**II. SKEMA PEMBAGIAN HASIL**
-• **Bagian Setoran (40%)** ➔ \`${fmt(d.setoran)}\`
-• **Bagian Gaji Tim (60%)** ➔ \`${fmt(d.gajiPokok)}\`
-• **Pendapatan Tambahan** ➔ \`+${fmt(d.kerjasama)}\` *(Kerjasama & Penjualan Besar)*
+${splitSection}
 
-**III. TOTAL AKHIR PEMBAGIAN**
-🏛️ **Total Setoran (NSN)** ➔ **\` ${fmt(d.setoran)} \`**
-↳ *(Sharing profit 40% disetor penuh ke NSN)*
-👥 **Total Gaji & Bonus Tim** ➔ **\` ${fmt(d.totalGaji)} \`**
-↳ *(Rincian: Gaji Pokok ${fmt(d.gajiPokok)} + Bonus Tambahan ${fmt(d.kerjasama)})*
-
-ℹ️ *Catatan: Modal yang disimpan sebesar ${fmt(d.modal)} dialokasikan untuk bahan minggu depan. Total gaji staff sudah termasuk bonus dari kerjasama/penjualan banyak.*
+ℹ️ *Catatan: Modal yang disimpan sebesar ${fmt(d.modal)} dialokasikan untuk bahan minggu depan.${d.allocationVersion === 0 ? ' Rekap ini memakai skema lama 60/40.' : d.allocationVersion === 1 ? ' Rekap ini memakai pembagian tiga porsi dengan kerjasama sebagai bonus kelompok.' : ' Tambahan kerjasama menjadi bagian Operasional / Resto.'}*
 Catatan tambahan: ${catatan}`;
     }
 
@@ -522,10 +633,16 @@ Catatan tambahan: ${catatan}`;
       const d = calculateValues();
 
       document.getElementById('totalDitarik').value = d.ditarik ? d.ditarik.toLocaleString('id-ID') : '';
-      document.getElementById('quickSetoran').innerText = fmt(d.setoran);
-      document.getElementById('quickGajiPokok').innerText = fmt(d.gajiPokok);
+      document.getElementById('quickOperasional').innerText = fmt(d.gajiPokok);
+      document.getElementById('quickOwner').innerText = fmt(d.setoran);
+      document.getElementById('quickKelompok').innerText = fmt(d.kelompok);
       document.getElementById('quickKerjasama').innerText = fmt(d.kerjasama);
-      document.getElementById('quickTotalGaji').innerText = fmt(d.totalGaji);
+      document.getElementById('quickTotalOperasional').innerText = fmt(d.totalOperasional);
+      document.getElementById('quickOwnerLabel').textContent = d.ownerLabel || 'Owner';
+      document.getElementById('quickKelompokLabel').textContent = d.kelompokLabel || 'Kelompok';
+      document.getElementById('quickOperasionalPercent').textContent = Number.isFinite(d.operasionalPercent) ? d.operasionalPercent : 0;
+      document.getElementById('quickOwnerPercent').textContent = Number.isFinite(d.ownerPercent) ? d.ownerPercent : 0;
+      document.getElementById('quickKelompokPercent').textContent = Number.isFinite(d.kelompokPercent) ? d.kelompokPercent : 0;
 
       const previewText = buildDiscordReport(d);
 
@@ -540,6 +657,10 @@ Catatan tambahan: ${catatan}`;
     ['saldoMingguan', 'saldoPembagian', 'modalDisimpan', 'reimburse', 'totalDitarik', 'kerjasama'].forEach(id => {
       document.getElementById(id).addEventListener('input', formatAmountInput);
     });
+    [...allocationInputIds, ...shareLabelInputIds].forEach(id => document.getElementById(id).addEventListener('input', () => {
+      updateAllocationStatus();
+      updateLivePreview();
+    }));
     document.getElementById('btnLoadFinancialReport').addEventListener('click', loadFinancialReportIntoForm);
 
     // Tombol Salin
@@ -596,6 +717,7 @@ Catatan tambahan: ${catatan}`;
     document.getElementById('btnRemoveDiscordPhoto').addEventListener('click', clearDiscordPhoto);
 
     document.getElementById('btnSendDiscord').addEventListener('click', async () => {
+      if (!reportAllocationValidity()) return;
       const btn = document.getElementById('btnSendDiscord');
       const originalLabel = btn.innerHTML;
       btn.disabled = true;
@@ -639,6 +761,12 @@ Catatan tambahan: ${catatan}`;
       document.getElementById('kerjasama').value = '';
       document.getElementById('catatan').value = '';
       document.getElementById('namaPerangkum').value = '';
+      document.getElementById('operasionalPercent').value = '60';
+      document.getElementById('ownerPercent').value = '25';
+      document.getElementById('kelompokPercent').value = '15';
+      document.getElementById('ownerLabel').value = 'Owner';
+      document.getElementById('kelompokLabel').value = 'Kelompok';
+      updateAllocationStatus();
       updateLivePreview();
     });
 
@@ -650,6 +778,32 @@ Catatan tambahan: ${catatan}`;
 
     let historyData = [];
     let expandedHistoryId = null;
+
+    function renderHistoryAllocationItems(item, inline = false) {
+      const allocationVersion = Number(item.allocation_version) || 0;
+      const isCurrentSplit = allocationVersion >= 1;
+      const parts = isCurrentSplit
+        ? [
+            { label: `Operasional / Resto (${Number(item.operasional_percent)}%)`, amount: item.gaji_pokok, color: 'text-blue-300' },
+            { label: `${escapeHtml(item.owner_label || 'Owner')} (${Number(item.owner_percent)}%)`, amount: item.setoran, color: 'text-amber-300' },
+            { label: `${escapeHtml(item.kelompok_label || 'Kelompok')} (${Number(item.kelompok_percent)}%)`, amount: item.kelompok, color: 'text-violet-300' },
+            {
+              label: allocationVersion === 1 ? 'Total Kelompok + Kerjasama' : 'Total Operasional + Kerjasama',
+              amount: item.total_gaji,
+              color: 'text-emerald-300'
+            }
+          ]
+        : [
+            { label: 'Setoran (40%)', amount: item.setoran, color: 'text-red-300' },
+            { label: 'Gaji Pokok (60%)', amount: item.gaji_pokok, color: 'text-blue-300' },
+            { label: 'Total Akhir Gaji (rekap lama)', amount: item.total_gaji, color: 'text-emerald-300' }
+          ];
+
+      return parts.map(part => inline
+        ? `<div class="history-detail-inline-item"><span class="history-detail-inline-label">${part.label}</span><strong class="history-detail-inline-value ${part.color}">${fmt(part.amount)}</strong></div>`
+        : `<div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">${part.label}</dt><dd class="mt-1 break-all font-semibold ${part.color}">${fmt(part.amount)}</dd></div>`
+      ).join('');
+    }
 
     function renderHistoryDetailCard(item) {
       const fotoUrls = Array.isArray(item.foto_urls) ? item.foto_urls : (item.foto_url ? [item.foto_url] : []);
@@ -675,10 +829,8 @@ Catatan tambahan: ${catatan}`;
             <div class="history-detail-inline-item"><span class="history-detail-inline-label">Modal Disimpan</span><strong class="history-detail-inline-value text-amber-300">${fmt(item.modal)}</strong></div>
             <div class="history-detail-inline-item"><span class="history-detail-inline-label">Reimburse</span><strong class="history-detail-inline-value">${fmt(item.reimburse)}</strong></div>
             <div class="history-detail-inline-item"><span class="history-detail-inline-label">Total Ditarik</span><strong class="history-detail-inline-value">${fmt(item.ditarik)}</strong></div>
-            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Setoran (40%)</span><strong class="history-detail-inline-value text-red-300">${fmt(item.setoran)}</strong></div>
-            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Gaji Pokok (60%)</span><strong class="history-detail-inline-value text-blue-300">${fmt(item.gaji_pokok)}</strong></div>
+            ${renderHistoryAllocationItems(item, true)}
             <div class="history-detail-inline-item"><span class="history-detail-inline-label">Tambahan Kerjasama</span><strong class="history-detail-inline-value text-amber-300">${fmt(item.kerjasama)}</strong></div>
-            <div class="history-detail-inline-item"><span class="history-detail-inline-label">Total Akhir Gaji</span><strong class="history-detail-inline-value text-emerald-300">${fmt(item.total_gaji)}</strong></div>
             <div class="history-detail-inline-item" style="grid-column: 1 / -1;"><span class="history-detail-inline-label">Nama Perangkum</span><strong class="history-detail-inline-value">${item.nama_perangkum || '-'}</strong></div>
             <div class="history-detail-inline-item" style="grid-column: 1 / -1;"><span class="history-detail-inline-label">Catatan</span><strong class="history-detail-inline-value text-slate-200">${item.catatan || '-'}</strong></div>
           </div>
@@ -718,9 +870,8 @@ Catatan tambahan: ${catatan}`;
               <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Saldo Pembagian</dt><dd class="mt-1 break-all font-semibold text-emerald-300">${fmt(item.saldo_pembagian)}</dd></div>
               <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Modal Simpan</dt><dd class="mt-1 break-all font-medium text-amber-300">${fmt(item.modal)}</dd></div>
               <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Ditarik</dt><dd class="mt-1 break-all font-medium text-slate-200">${fmt(item.ditarik)}</dd></div>
-              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Setoran (40%)</dt><dd class="mt-1 break-all font-semibold text-red-300">${fmt(item.setoran)}</dd></div>
-              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Gaji Pokok (60%)</dt><dd class="mt-1 break-all font-semibold text-blue-300">${fmt(item.gaji_pokok)}</dd></div>
-              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Total Akhir Gaji</dt><dd class="mt-1 break-all font-bold text-emerald-300">${fmt(item.total_gaji)}</dd></div>
+              ${renderHistoryAllocationItems(item)}
+              <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Tambahan Kerjasama</dt><dd class="mt-1 break-all font-medium text-amber-300">${fmt(item.kerjasama)}</dd></div>
               <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Perangkum</dt><dd class="mt-1 break-words font-medium text-amber-200">${item.nama_perangkum || '-'}</dd></div>
               <div class="col-span-2 min-w-0 rounded-lg bg-white/[0.03] p-3 sm:col-span-3 lg:col-span-4"><dt class="text-slate-400">Catatan</dt><dd class="mt-1 whitespace-pre-wrap break-words ${item.catatan ? 'text-amber-200' : 'text-slate-400'}">${item.catatan || 'Tidak ada catatan'}</dd></div>
             </dl>
@@ -817,8 +968,16 @@ Catatan tambahan: ${catatan}`;
         ditarik: item.ditarik,
         setoran: item.setoran,
         gajiPokok: item.gaji_pokok,
+        kelompok: item.kelompok || 0,
+        operasionalPercent: Number(item.operasional_percent ?? 60),
+        ownerPercent: Number(item.owner_percent ?? 40),
+        kelompokPercent: Number(item.kelompok_percent ?? 0),
+        ownerLabel: item.owner_label || 'Owner',
+        kelompokLabel: item.kelompok_label || 'Kelompok',
+        allocationVersion: Number(item.allocation_version) || 0,
         kerjasama: item.kerjasama,
         totalGaji: item.total_gaji,
+        totalOperasional: item.total_gaji,
         catatan: item.catatan,
         namaPerangkum: item.nama_perangkum
       });
@@ -857,6 +1016,7 @@ Catatan tambahan: ${catatan}`;
     };
 
     document.getElementById('btnSaveHistory').addEventListener('click', async () => {
+      if (!reportAllocationValidity()) return;
       const button = document.getElementById('btnSaveHistory');
       const originalLabel = button.innerHTML;
       button.disabled = true;
@@ -877,7 +1037,14 @@ Catatan tambahan: ${catatan}`;
             kerjasama: d.kerjasama,
             setoran: d.setoran,
             gaji_pokok: d.gajiPokok,
-            total_gaji: d.totalGaji,
+            kelompok: d.kelompok,
+            operasional_percent: d.operasionalPercent,
+            owner_percent: d.ownerPercent,
+            kelompok_percent: d.kelompokPercent,
+            owner_label: d.ownerLabel,
+            kelompok_label: d.kelompokLabel,
+            allocation_version: d.allocationVersion,
+            total_gaji: d.totalOperasional,
             catatan: d.catatan,
             nama_perangkum: d.namaPerangkum,
             foto_urls: photoData.fotoUrls,
