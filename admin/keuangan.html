@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>document.documentElement.classList.add('auth-checking', 'auth-required');</script>
   <style>
     html.auth-checking body > :not(#authLoadingOverlay),
@@ -10,6 +10,7 @@
     #authLoadingOverlay { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: #080303; color: #fdfbf7; text-align: center; }
   </style>
   <title>969 Resto - Rangkuman Keuangan Mingguan</title>
+  <meta name="description" content="Kelola pemasukan, pengeluaran, dan ringkasan keuangan mingguan operasional 969 Resto." />
   <link rel="icon" type="image/png" href="../Invoice/logo.png" />
 
   <!-- Google Fonts: Cinzel & Plus Jakarta Sans -->
@@ -18,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../tailwind.min.css" />
   <!-- FontAwesome 6 CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="../nhost/auth-loading.css" />
