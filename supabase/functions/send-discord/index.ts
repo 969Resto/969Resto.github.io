@@ -258,6 +258,10 @@ function normalizeFinancialSummary(value: unknown) {
     "income_bersih",
     "operasional_60",
     "owner_40",
+    "kelompok_15",
+    "operasional_percent",
+    "owner_percent",
+    "kelompok_percent",
     "operasional_plus_kerjasama"
   ] as const;
   const normalized: Record<string, string | number> = { report_date: reportDate };
@@ -267,6 +271,18 @@ function normalizeFinancialSummary(value: unknown) {
       throw new Error("Nilai keuangan harus berupa angka positif yang valid.");
     }
     normalized[field] = amount;
+  }
+
+  const percentages = [
+    normalized.operasional_percent,
+    normalized.owner_percent,
+    normalized.kelompok_percent
+  ].map(Number);
+  if (
+    percentages.some((percentage) => percentage > 100 || Math.abs(percentage * 100 - Math.round(percentage * 100)) > 0.000001) ||
+    Math.abs(percentages.reduce((sum, percentage) => sum + percentage, 0) - 100) >= 0.001
+  ) {
+    throw new Error("Total persentase pembagian harus 100%.");
   }
 
   if (typeof record.notes !== "string" || record.notes.length > 2000) {

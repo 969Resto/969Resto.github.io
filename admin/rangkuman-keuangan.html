@@ -70,11 +70,12 @@
       <p id="statusMessage" class="text-xs text-slate-400" role="status" aria-live="polite">Menunggu sesi admin...</p>
     </section>
 
-    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Ringkasan total keuangan">
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="Ringkasan total keuangan">
       <div class="portal-card rounded-xl p-4"><p class="text-[10px] uppercase tracking-wider text-amber-300">Jumlah Laporan</p><strong id="totalReports" class="mt-1 block text-2xl text-white">0</strong></div>
       <div class="portal-card rounded-xl p-4"><p class="text-[10px] uppercase tracking-wider text-emerald-300">Total Income Bersih</p><strong id="totalNetIncome" class="mt-1 block text-lg text-emerald-300">$0</strong></div>
-      <div class="portal-card rounded-xl p-4"><p class="text-[10px] uppercase tracking-wider text-sky-300">Total Operasional 60%</p><strong id="totalOperations" class="mt-1 block text-lg text-sky-300">$0</strong></div>
-      <div class="portal-card rounded-xl p-4"><p class="text-[10px] uppercase tracking-wider text-amber-300">Total Owner 40%</p><strong id="totalOwner" class="mt-1 block text-lg text-amber-300">$0</strong></div>
+      <div class="portal-card rounded-xl p-4"><p class="text-[10px] uppercase tracking-wider text-sky-300">Total Operasional / Resto</p><strong id="totalOperations" class="mt-1 block text-lg text-sky-300">$0</strong></div>
+      <div class="portal-card rounded-xl p-4"><p class="text-[10px] uppercase tracking-wider text-amber-300">Total Owner</p><strong id="totalOwner" class="mt-1 block text-lg text-amber-300">$0</strong></div>
+      <div class="portal-card rounded-xl p-4"><p class="text-[10px] uppercase tracking-wider text-violet-300">Total Kelompok</p><strong id="totalGroup" class="mt-1 block text-lg text-violet-300">$0</strong></div>
     </section>
 
     <section class="portal-card rounded-2xl p-5 shadow-2xl sm:p-7">
@@ -107,14 +108,30 @@
             <input id="cooperation" type="text" inputmode="numeric" maxlength="21" required value="0" class="field-dark mt-1 block w-full rounded-lg px-3 py-2.5 text-sm">
           </label>
         </div>
+        <fieldset class="rounded-xl border border-amber-900/30 p-4">
+          <legend class="px-2 text-xs font-bold text-amber-300">Persentase Pembagian</legend>
+          <div class="grid gap-3 sm:grid-cols-3">
+            <label class="text-xs font-semibold text-sky-300">Operasional / Resto (%)
+              <input id="operationsPercent" type="number" min="0" max="100" step="0.01" required value="60" class="field-dark mt-1 block w-full rounded-lg px-3 py-2.5 text-sm">
+            </label>
+            <label class="text-xs font-semibold text-amber-300">Owner (%)
+              <input id="ownerPercent" type="number" min="0" max="100" step="0.01" required value="25" class="field-dark mt-1 block w-full rounded-lg px-3 py-2.5 text-sm">
+            </label>
+            <label class="text-xs font-semibold text-violet-300">Kelompok (%)
+              <input id="groupPercent" type="number" min="0" max="100" step="0.01" required value="15" class="field-dark mt-1 block w-full rounded-lg px-3 py-2.5 text-sm">
+            </label>
+          </div>
+          <p id="allocationStatus" class="mt-2 text-xs text-emerald-300" role="status" aria-live="polite">Total persentase: 100%</p>
+        </fieldset>
         <label class="block text-xs font-semibold text-amber-300">Catatan
           <textarea id="notes" rows="2" maxlength="2000" class="field-dark mt-1 block w-full rounded-lg px-3 py-2.5 text-sm" placeholder="Catatan tambahan (opsional)"></textarea>
         </label>
         <div class="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-5">
           <div class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><span class="block text-slate-400">Income Ditarik</span><strong id="previewDrawn" class="mt-1 block text-amber-200">$0</strong></div>
           <div class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><span class="block text-slate-400">Income Bersih</span><strong id="previewNet" class="mt-1 block text-emerald-300">$0</strong></div>
-          <div class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><span class="block text-slate-400">Operasional 60%</span><strong id="previewOperations" class="mt-1 block text-sky-300">$0</strong></div>
-          <div class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><span class="block text-slate-400">Owner 40%</span><strong id="previewOwner" class="mt-1 block text-amber-300">$0</strong></div>
+          <div class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><span class="block text-slate-400">Operasional / Resto <span id="previewOperationsPercent">60</span>%</span><strong id="previewOperations" class="mt-1 block text-sky-300">$0</strong></div>
+          <div class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><span class="block text-slate-400">Owner <span id="previewOwnerPercent">25</span>%</span><strong id="previewOwner" class="mt-1 block text-amber-300">$0</strong></div>
+          <div class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><span class="block text-slate-400">Kelompok <span id="previewGroupPercent">15</span>%</span><strong id="previewGroup" class="mt-1 block text-violet-300">$0</strong></div>
           <div class="rounded-lg border border-slate-700 bg-slate-950/60 p-3 col-span-2 sm:col-span-1"><span class="block text-slate-400">Operasional + Kerjasama</span><strong id="previewCombined" class="mt-1 block text-emerald-200">$0</strong></div>
         </div>
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
@@ -145,6 +162,7 @@
     const FINANCE_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/send-discord`;
     const nhostModulePromise = import('../nhost/client.js');
     const inputIds = ['totalSaldo', 'pembagian', 'modal', 'reimburse', 'cooperation'];
+    const allocationInputIds = ['operationsPercent', 'ownerPercent', 'groupPercent'];
     let adminSession = null;
     let historyData = [];
     let preservedDerivedValues = null;
@@ -184,6 +202,9 @@
         modal: parseAmount('modal'),
         reimburse: parseAmount('reimburse'),
         kerjasama_pesanan: parseAmount('cooperation'),
+        operasional_percent: Number(document.getElementById('operationsPercent').value),
+        owner_percent: Number(document.getElementById('ownerPercent').value),
+        kelompok_percent: Number(document.getElementById('groupPercent').value),
         notes: document.getElementById('notes').value
       };
       return { ...record, ...(preservedDerivedValues || calculate(record)) };
@@ -192,24 +213,45 @@
     function calculate(record) {
       const drawn = Math.max(0, record.pembagian_gaji_nsn - record.modal);
       const net = Math.max(0, drawn - record.reimburse);
-      const operations = net * 0.6;
+      const operations = net * record.operasional_percent / 100;
+      const owner = net * record.owner_percent / 100;
+      const group = net * record.kelompok_percent / 100;
       return {
         income_ditarik: drawn,
         income_bersih: net,
         operasional_60: operations,
-        owner_40: net * 0.4,
+        owner_40: owner,
+        kelompok_15: group,
         operasional_plus_kerjasama: operations + record.kerjasama_pesanan
       };
     }
 
+    function updateAllocationStatus() {
+      const values = allocationInputIds.map(id => Number(document.getElementById(id).value));
+      const total = values.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0);
+      const isValid = values.every(value => Number.isFinite(value) && value >= 0 && value <= 100) && Math.abs(total - 100) < 0.001;
+      const status = document.getElementById('allocationStatus');
+      status.textContent = isValid
+        ? `Total persentase: ${Number(total.toFixed(2))}%`
+        : `Total persentase harus 100% (saat ini ${Number(total.toFixed(2))}%).`;
+      status.className = `mt-2 text-xs ${isValid ? 'text-emerald-300' : 'text-rose-300'}`;
+      document.getElementById('groupPercent').setCustomValidity(isValid ? '' : 'Total persentase pembagian harus 100%.');
+      return isValid;
+    }
+
     function updatePreview() {
-      const totals = calculate(readFormRecord());
+      const record = readFormRecord();
+      const totals = calculate(record);
       const displayedTotals = preservedDerivedValues || totals;
       document.getElementById('previewDrawn').textContent = formatMoney(displayedTotals.income_ditarik);
       document.getElementById('previewNet').textContent = formatMoney(displayedTotals.income_bersih);
       document.getElementById('previewOperations').textContent = formatMoney(displayedTotals.operasional_60);
       document.getElementById('previewOwner').textContent = formatMoney(displayedTotals.owner_40);
+      document.getElementById('previewGroup').textContent = formatMoney(displayedTotals.kelompok_15);
       document.getElementById('previewCombined').textContent = formatMoney(displayedTotals.operasional_plus_kerjasama);
+      document.getElementById('previewOperationsPercent').textContent = record.operasional_percent;
+      document.getElementById('previewOwnerPercent').textContent = record.owner_percent;
+      document.getElementById('previewGroupPercent').textContent = record.kelompok_percent;
     }
 
     function setStatus(message, isError = false) {
@@ -242,6 +284,7 @@
       document.getElementById('totalNetIncome').textContent = formatMoney(sum('income_bersih'));
       document.getElementById('totalOperations').textContent = formatMoney(sum('operasional_60'));
       document.getElementById('totalOwner').textContent = formatMoney(sum('owner_40'));
+      document.getElementById('totalGroup').textContent = formatMoney(sum('kelompok_15'));
       document.getElementById('historyBody').innerHTML = rows.length ? rows.map(item => `
         <article class="rounded-xl border border-amber-900/30 bg-slate-950/50 p-4 transition hover:border-amber-700/50 sm:p-5">
           <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-amber-900/20 pb-3">
@@ -258,8 +301,9 @@
             <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Income Ditarik</dt><dd class="mt-1 break-all font-medium text-amber-200">${formatMoney(item.income_ditarik)}</dd></div>
             <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Reimbursement</dt><dd class="mt-1 break-all font-medium text-slate-200">${formatMoney(item.reimburse)}</dd></div>
             <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Income Bersih</dt><dd class="mt-1 break-all font-semibold text-emerald-300">${formatMoney(item.income_bersih)}</dd></div>
-            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Operasional 60%</dt><dd class="mt-1 break-all font-medium text-sky-300">${formatMoney(item.operasional_60)}</dd></div>
-            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Owner 40%</dt><dd class="mt-1 break-all font-medium text-amber-300">${formatMoney(item.owner_40)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Operasional / Resto ${Number(item.operasional_percent ?? 60)}%</dt><dd class="mt-1 break-all font-medium text-sky-300">${formatMoney(item.operasional_60)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Owner ${Number(item.owner_percent ?? 40)}%</dt><dd class="mt-1 break-all font-medium text-amber-300">${formatMoney(item.owner_40)}</dd></div>
+            <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Kelompok ${Number(item.kelompok_percent ?? 0)}%</dt><dd class="mt-1 break-all font-medium text-violet-300">${formatMoney(item.kelompok_15)}</dd></div>
             <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Kerjasama &amp; Pesanan</dt><dd class="mt-1 break-all font-medium text-slate-200">${formatMoney(item.kerjasama_pesanan)}</dd></div>
             <div class="min-w-0 rounded-lg bg-white/[0.03] p-3"><dt class="text-slate-400">Operasional + Kerjasama</dt><dd class="mt-1 break-all font-medium text-emerald-200">${formatMoney(item.operasional_plus_kerjasama)}</dd></div>
             <div class="col-span-2 min-w-0 rounded-lg bg-white/[0.03] p-3 sm:col-span-3 lg:col-span-4"><dt class="text-slate-400">Catatan</dt><dd class="mt-1 whitespace-pre-wrap break-words text-slate-200">${escapeHtml(item.notes || '-')}</dd></div>
@@ -288,9 +332,13 @@
       document.getElementById('reportDate').disabled = false;
       document.getElementById('reportDate').value = today.toISOString().slice(0, 10);
       for (const id of inputIds) document.getElementById(id).value = '0';
+      document.getElementById('operationsPercent').value = '60';
+      document.getElementById('ownerPercent').value = '25';
+      document.getElementById('groupPercent').value = '15';
       document.getElementById('formTitle').textContent = 'Tambah Rangkuman';
       document.getElementById('btnSave').innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i>Simpan ke Supabase';
       document.getElementById('btnCancelEdit').classList.add('hidden');
+      updateAllocationStatus();
       updatePreview();
     }
 
@@ -305,12 +353,16 @@
       document.getElementById('modal').value = Number(item.modal).toLocaleString('id-ID');
       document.getElementById('reimburse').value = Number(item.reimburse).toLocaleString('id-ID');
       document.getElementById('cooperation').value = Number(item.kerjasama_pesanan).toLocaleString('id-ID');
+      document.getElementById('operationsPercent').value = Number(item.operasional_percent ?? 60);
+      document.getElementById('ownerPercent').value = Number(item.owner_percent ?? 40);
+      document.getElementById('groupPercent').value = Number(item.kelompok_percent ?? 0);
       document.getElementById('notes').value = item.notes || '';
       preservedDerivedValues = {
         income_ditarik: Number(item.income_ditarik),
         income_bersih: Number(item.income_bersih),
         operasional_60: Number(item.operasional_60),
         owner_40: Number(item.owner_40),
+        kelompok_15: Number(item.kelompok_15 || 0),
         operasional_plus_kerjasama: Number(item.operasional_plus_kerjasama)
       };
       document.getElementById('formTitle').textContent = `Edit Rangkuman ${formatDate(item.report_date)}`;
@@ -342,9 +394,18 @@
     }
 
     inputIds.forEach(id => document.getElementById(id).addEventListener('input', formatAmountInput));
+    allocationInputIds.forEach(id => document.getElementById(id).addEventListener('input', () => {
+      preservedDerivedValues = null;
+      updateAllocationStatus();
+      updatePreview();
+    }));
     document.getElementById('summaryForm').addEventListener('input', updatePreview);
     document.getElementById('summaryForm').addEventListener('submit', async event => {
       event.preventDefault();
+      if (!updateAllocationStatus()) {
+        document.getElementById('groupPercent').reportValidity();
+        return;
+      }
       const button = document.getElementById('btnSave');
       const originalLabel = button.innerHTML;
       const record = { ...readFormRecord(), id: document.getElementById('recordId').value || undefined };
